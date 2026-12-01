@@ -6,6 +6,7 @@ import { FINAL_WEEK, TEAMS } from "@/lib/game/data";
 import { lineup, shortPositions, type GameState } from "@/lib/game/state";
 import { money } from "@/lib/format";
 import { useGame } from "../GameProvider";
+import { GuideTip } from "../Guide";
 import { PlayerFace } from "../PlayerFace";
 import { statSummary } from "@/lib/game/awards";
 import { REV_SHARE_CAP } from "@/lib/game/economy";
@@ -28,6 +29,7 @@ export function Roster() {
   return (
     <>
       <PageHeader title="Roster" sub={`${TEAMS[state.team].name} · ${active.length} players · Depth chart`} />
+      <GuideTip state={state} steps={["roster"]} />
 
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
         <Stat label="Offense" value={Math.round(ratings.off)} tone="gold" />

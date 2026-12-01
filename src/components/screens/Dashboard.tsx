@@ -10,6 +10,7 @@ import {
 } from "@/lib/game/state";
 import { money, pct, spreadFor } from "@/lib/format";
 import { useGame } from "../GameProvider";
+import { GuideCard } from "../Guide";
 import { MatchupHero, useMatchup } from "../Matchup";
 import { ButtonLink, cx, PageHeader, Panel, Stat, Tag, TeamBadge } from "../ui";
 import { UnitCard, unitEdges } from "../UnitMatchups";
@@ -33,6 +34,7 @@ export function Dashboard() {
         right={!seasonOver(state) && <ButtonLink href="/sim">{hasGame ? "Game plan & sim" : "Bracket & sim"}</ButtonLink>}
       />
 
+      <GuideCard state={state} />
       {state.unseenRecap && <LastResultBanner state={state} />}
       <Alerts state={state} />
       {!state.offseason && <RivalryBanner state={state} />}

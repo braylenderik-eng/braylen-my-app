@@ -169,7 +169,8 @@ export function LiveGame({ state, m, onExit }: { state: GameState; m: MatchupInf
               <TeamBadge id={id} size="md" />
               <div className="min-w-0">
                 <p className="font-display truncate text-sm font-semibold sm:text-lg">
-                  {TEAMS[id].name}
+                  <span className="sm:hidden">{TEAMS[id].short}</span>
+                  <span className="hidden sm:inline">{TEAMS[id].name}</span>
                   {offense === id && <span className="ml-1.5 text-gold" aria-label="has the ball">●</span>}
                 </p>
                 <p className="font-display text-[10px] tracking-widest text-muted">{id === state.team ? "You" : "Opponent"}</p>

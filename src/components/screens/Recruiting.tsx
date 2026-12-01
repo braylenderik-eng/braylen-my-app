@@ -4,6 +4,7 @@ import { keyDates } from "@/lib/game/state";
 import { money } from "@/lib/format";
 import { ScenarioCards } from "../ScenarioCards";
 import { useGame } from "../GameProvider";
+import { GuideTip } from "../Guide";
 import { PageHeader, Panel } from "../ui";
 import { RecruitingBoard } from "./RecruitingBoard";
 
@@ -21,6 +22,7 @@ export function Recruiting() {
             : `Season ${state.season} · Early Signing Day ${keyDates(state.season).signingDay}`
         }
       />
+      {!state.offseason && <GuideTip state={state} steps={["offer"]} />}
 
       {state.offseason ? (
         <Panel kicker={`Class of Season ${state.season + 1}`} title="Enrolling now">

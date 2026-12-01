@@ -15,6 +15,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#0b101c",
+  viewportFit: "cover", // the bottom tab bar pads itself for the home indicator
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

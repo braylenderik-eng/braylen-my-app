@@ -16,6 +16,7 @@ import * as A from "./awards";
 import * as Eco from "./economy";
 import * as D from "./draft";
 import * as N from "./negotiation";
+import { markGuide, newGuide, type GuideState, type GuideStepId } from "./guide";
 import {
   INITIAL_INJURIES, POS_LABEL, ROSTER, rosterFor, SIDE, STARTERS, initialDepth, isAvailable, ratingLossWithout,
   skillFor, starters, teamRatings, type Injury, type LineupInput, type Player, type Pos,
@@ -232,6 +233,8 @@ export interface GameState {
   recaps: WeekRecap[];
   unseenRecap: boolean;
   news: NewsItem[];
+  /** The first-week guide (new dynasties and quick starts; absent on older saves). */
+  guide?: GuideState | null;
 }
 
 export type Action =
@@ -262,6 +265,8 @@ export type Action =
   | { type: "recruit/withdraw"; id: string }
   | { type: "offseason/begin" }
   | { type: "recap/seen" }
+  | { type: "guide/seen"; step: GuideStepId }
+  | { type: "guide/hide" }
   | { type: "reset" };
 
 // ---- Initial state --------------------------------------------------------------
@@ -333,6 +338,7 @@ export function initialState(seed: number = Math.floor(Math.random() * 2 ** 31))
     playoff: null,
     recaps: [],
     unseenRecap: false,
+    guide: newGuide(),
     news: [
       { id: "n1", week: 11, tag: "RECRUITING", when: "8:22a", headline: "New staff inherits two commitments in next year's class; Early Signing Day is Dec 2–4" },
       { id: "n2", week: 11, tag: "RANKINGS", when: "7:05a", headline: "Committee holds Lone Star at No. 11; Rangers game now a de facto play-in" },
@@ -672,7 +678,15 @@ export function reducer(s: GameState, a: Action): GameState {
       return initialState();
 
     case "dynasty/create":
-      return createDynasty(a.coach, a.team, a.seed);
+      return { ...createDynasty(a.coach, a.team, a.seed), guide: newGuide() };
+
+    case "guide/seen": {
+      const guide = markGuide(s.guide, a.step);
+      return guide === s.guide ? s : { ...s, guide };
+    }
+
+    case "guide/hide":
+      return s.guide ? { ...s, guide: { ...s.guide, hidden: true } } : s;
 
     case "scenario/choose":
       return resolveScenario(s, a.id, a.option, false).state;
@@ -849,7 +863,10 @@ export function reducer(s: GameState, a: Action): GameState {
         a.type === "recruit/offer"
           ? Rec.offer(rec, a.id, s.nilBudget, Rec.openSpotsNextYear(s.players, rec), a.amount, years)
           : Rec.withdraw(rec, a.id, s.nilBudget);
-      return r.rec === rec ? s : { ...s, nilBudget: r.nil, recruiting: r.rec };
+      if (r.rec === rec) return s;
+      // A real offer (not a lowball he countered) ticks off the guide step.
+      const made = a.type === "recruit/offer" && r.rec.board.find((p) => p.id === a.id)?.offered;
+      return { ...s, nilBudget: r.nil, recruiting: r.rec, guide: made ? markGuide(s.guide, "offer") : s.guide };
     }
 
     case "recruit/raise": {

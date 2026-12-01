@@ -41,6 +41,17 @@ What your choices change:
   - Others start a little cooler.
   - The board tags them "Scheme fit".
 
+### Your first week and phones
+
+**First-week guide.** New dynasties and quick starts open with a four-step checklist on the dashboard: meet your
+roster, set a game plan, offer a recruit, play a game live. Each step checks itself off when you do it (visiting the
+page, sending an offer that he accepts, finishing a game), and each page shows a one-line tip while its step is open.
+Hide it any time. Saves from before the guide existed don't show it.
+
+**On phones** the top menu becomes a bottom tab bar: Home, Game, Roster, Recruit (Portal in the offseason) and More
+for everything else. Dots flag pages that need you. The season, week and cap room sit in the header, and the live
+scoreboard uses team codes so names don't get cut off.
+
 ### Coaching career
 
 New dynasties track your coach's career.

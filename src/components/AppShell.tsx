@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { weekLabel, type GameState } from "@/lib/game/state";
 import { TEAMS } from "@/lib/game/data";
 import { Button, ButtonLink, cx, Dialog } from "./ui";
 import { useGame } from "./GameProvider";
 import { CapRoom } from "./CapRoom";
+import { TabBar } from "./TabBar";
 
 const NAV = [
   { href: "/", label: "Dashboard" },
@@ -21,12 +22,31 @@ const NAV = [
   { href: "/coach", label: "Coach" },
 ] as const;
 
+/** Pages with something waiting: open decisions, job offers, the portal window, an unread recap, a game-time call. */
+export function navDots(state: GameState): Set<string> {
+  const dots = new Set<string>();
+  if (state.scenarios.open.length > 0 || (state.career?.offers.length ?? 0) > 0) dots.add("/");
+  if (state.offseason?.phase === "portal") dots.add("/portal");
+  if (state.unseenRecap) dots.add("/sim");
+  if (Object.values(state.injuries).some((i) => i.status === "questionable")) dots.add("/roster");
+  return dots;
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { state, dispatch, hydrated, title, hasSave, closeTitle } = useGame();
   const path = usePathname();
   const showTitle = hydrated && title && path !== "/new";
   const [confirmReset, setConfirmReset] = useState(false);
   const router = useRouter();
+  const dots = navDots(state);
+
+  // The first-week guide ticks off pages as you visit them.
+  const guideOn = !!state.guide && !state.guide.hidden;
+  useEffect(() => {
+    if (!guideOn || showTitle) return;
+    if (path.startsWith("/roster")) dispatch({ type: "guide/seen", step: "roster" });
+    if (path.startsWith("/sim")) dispatch({ type: "guide/seen", step: "plan" });
+  }, [dispatch, guideOn, path, showTitle]);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -35,12 +55,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link href="/" className="font-display shrink-0 py-3 text-xl font-bold tracking-wide">
             <span className="text-accent">Portal</span>Wars
           </Link>
-          <nav aria-label="Main" hidden={showTitle} className="scrollbar-none -mb-px flex flex-1 gap-1 overflow-x-auto">
+          <nav aria-label="Main" hidden={showTitle} className="scrollbar-none -mb-px hidden flex-1 gap-1 overflow-x-auto md:flex">
             {NAV.filter((n) => n.href !== "/coach" || state.coach).map((n) => {
               const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
-              const hurt = Object.values(state.injuries).some((i) => i.status === "questionable");
-              const offPhase = state.offseason?.phase;
-              const dot = (n.href === "/" && (state.scenarios.open.length > 0 || (state.career?.offers.length ?? 0) > 0)) || (n.href === "/portal" && offPhase === "portal") || (n.href === "/sim" && state.unseenRecap) || (n.href === "/roster" && hurt);
+              const dot = dots.has(n.href);
               return (
                 <Link
                   key={n.href}
@@ -57,6 +75,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               );
             })}
           </nav>
+          {!showTitle && hydrated && (
+            <div className="font-display ml-auto flex items-center gap-3 text-[11px] tracking-widest text-muted md:hidden">
+              <span>
+                S{state.season} · {state.offseason ? "Offseason" : weekLabel(state.week, state.season)}
+              </span>
+              <CapRoom state={state} compact />
+            </div>
+          )}
           <div className={cx("hidden shrink-0 items-center gap-3", !showTitle && "md:flex")}>
             <div className="text-right leading-tight">
               <p className="font-display text-sm font-semibold">Season {state.season}</p>
@@ -67,13 +93,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <div hidden={showTitle} className="border-b border-line bg-bg-2/60 md:hidden">
-        <div className="font-display mx-auto flex max-w-7xl items-center justify-between px-4 py-2 text-xs tracking-widest text-muted">
-          <span>Season {state.season} · {state.offseason ? "Offseason" : weekLabel(state.week, state.season)}</span>
-          <CapRoom state={state} compact />
-        </div>
-      </div>
-
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
         {/* Always render the page (Next validates every segment); hide it until the save has loaded. */}
         {!hydrated && <p className="font-display py-20 text-center tracking-widest text-muted">Loading season…</p>}
@@ -81,7 +100,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div hidden={!hydrated || showTitle}>{children}</div>
       </main>
 
-      <footer className="border-t border-line">
+      <footer className={cx("border-t border-line", !showTitle && "mb-[calc(4rem+env(safe-area-inset-bottom))] md:mb-0")}>
         <div className="font-display mx-auto flex max-w-7xl items-center justify-between px-4 py-3 text-[11px] tracking-widest text-dim">
           <span>Game concept · prototype · all teams and players are fictional</span>
           <button onClick={() => setConfirmReset(true)} className="hover:text-text">
@@ -89,6 +108,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </footer>
+
+      {!showTitle && hydrated && <TabBar state={state} path={path} dots={dots} onNewDynasty={() => setConfirmReset(true)} />}
 
       <Dialog open={confirmReset} title="Start a new dynasty?" onClose={() => setConfirmReset(false)}>
         <p className="text-sm text-muted">

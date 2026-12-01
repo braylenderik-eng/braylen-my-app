@@ -12,6 +12,7 @@ import {
 } from "@/lib/game/state";
 import { pct } from "@/lib/format";
 import { useGame } from "../GameProvider";
+import { GuideTip } from "../Guide";
 import { MatchupHero, useMatchup, type MatchupInfo } from "../Matchup";
 import { LiveGame } from "../LiveGame";
 import { OffseasonHub } from "../OffseasonHub";
@@ -171,7 +172,8 @@ function GamePlan({ state }: { state: GameState }) {
         title="Game plan"
         sub={`Season ${state.season} · ${weekLabel(state.week, state.season)} · ${dateLabel(state.week, state.season)} · ${m.neutral ? "Neutral site" : m.fixture.home === state.team ? "Home game" : "Road game"}`}
       />
-      <SelectionBanner state={state} />
+
+      <GuideTip state={state} steps={["plan", "game"]} />      <SelectionBanner state={state} />
       <ScenarioCards state={state} compact />
       <MatchupHero state={state} m={m} />
 
