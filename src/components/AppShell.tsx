@@ -9,6 +9,8 @@ import { Button, ButtonLink, cx, Dialog } from "./ui";
 import { useGame } from "./GameProvider";
 import { CapRoom } from "./CapRoom";
 import { TabBar } from "./TabBar";
+import { SaveBackup } from "./SaveBackup";
+import { FEEDBACK_URL } from "@/lib/site";
 
 const NAV = [
   { href: "/", label: "Dashboard" },
@@ -37,6 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const showTitle = hydrated && title && path !== "/new";
   const [confirmReset, setConfirmReset] = useState(false);
+  const [backup, setBackup] = useState(false);
   const router = useRouter();
   const dots = navDots(state);
 
@@ -96,20 +99,32 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
         {/* Always render the page (Next validates every segment); hide it until the save has loaded. */}
         {!hydrated && <p className="font-display py-20 text-center tracking-widest text-muted">Loading season…</p>}
-        {showTitle && <TitleScreen state={state} hasSave={hasSave} onContinue={closeTitle} onQuickStart={() => dispatch({ type: "reset" })} />}
+        {showTitle && <TitleScreen state={state} hasSave={hasSave} onContinue={closeTitle} onQuickStart={() => dispatch({ type: "reset" })} onRestore={() => setBackup(true)} />}
         <div hidden={!hydrated || showTitle}>{children}</div>
       </main>
 
       <footer className={cx("border-t border-line", !showTitle && "mb-[calc(4rem+env(safe-area-inset-bottom))] md:mb-0")}>
         <div className="font-display mx-auto flex max-w-7xl items-center justify-between px-4 py-3 text-[11px] tracking-widest text-dim">
-          <span>Game concept · prototype · all teams and players are fictional</span>
-          <button onClick={() => setConfirmReset(true)} className="hover:text-text">
-            New dynasty
-          </button>
+          <span>Free to play · all teams and players are fictional</span>
+          <span className="hidden gap-4 whitespace-nowrap md:flex">
+            {FEEDBACK_URL && (
+              <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="text-accent-hi hover:text-text">
+                Send feedback
+              </a>
+            )}
+            <button onClick={() => setBackup(true)} className="hover:text-text">
+              Save backup
+            </button>
+            <button onClick={() => setConfirmReset(true)} className="hover:text-text">
+              New dynasty
+            </button>
+          </span>
         </div>
       </footer>
 
-      {!showTitle && hydrated && <TabBar state={state} path={path} dots={dots} onNewDynasty={() => setConfirmReset(true)} />}
+      {!showTitle && hydrated && <TabBar state={state} path={path} dots={dots} onNewDynasty={() => setConfirmReset(true)} onBackup={() => setBackup(true)} />}
+
+      <SaveBackup open={backup} onClose={() => setBackup(false)} onRestored={() => router.push("/")} />
 
       <Dialog open={confirmReset} title="Start a new dynasty?" onClose={() => setConfirmReset(false)}>
         <p className="text-sm text-muted">
@@ -135,7 +150,19 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 /** The title screen: every visit starts here. */
-function TitleScreen({ state, hasSave, onContinue, onQuickStart }: { state: GameState; hasSave: boolean; onContinue: () => void; onQuickStart: () => void }) {
+function TitleScreen({
+  state,
+  hasSave,
+  onContinue,
+  onQuickStart,
+  onRestore,
+}: {
+  state: GameState;
+  hasSave: boolean;
+  onContinue: () => void;
+  onQuickStart: () => void;
+  onRestore: () => void;
+}) {
   const where = state.offseason ? "Offseason" : weekLabel(state.week, state.season);
   return (
     <div className="mx-auto max-w-2xl py-10 text-center">
@@ -163,6 +190,9 @@ function TitleScreen({ state, hasSave, onContinue, onQuickStart }: { state: Game
       <p className="mt-3 text-xs text-dim">
         The quick start drops you into a playoff push with two weeks left in the 2026 season{hasSave ? " and replaces your current save" : ""}.
       </p>
+      <button onClick={onRestore} className="font-display mt-6 text-xs tracking-widest text-muted underline-offset-4 hover:text-text hover:underline">
+        Restore a save from a backup file
+      </button>
     </div>
   );
 }

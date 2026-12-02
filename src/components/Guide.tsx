@@ -6,6 +6,7 @@ import { guideProgress, GUIDE_STEPS, type GuideStepId } from "@/lib/game/guide";
 import type { GameState } from "@/lib/game/state";
 import { useGame } from "./GameProvider";
 import { cx, Panel } from "./ui";
+import { FEEDBACK_URL } from "@/lib/site";
 
 /** The dashboard checklist for a new coach's first week. */
 export function GuideCard({ state }: { state: GameState }) {
@@ -62,6 +63,11 @@ export function GuideCard({ state }: { state: GameState }) {
             ? "From here: keep recruiting each week, survive Signing Day, then work the January transfer window."
             : "Each step checks itself off when you do it."}
         </p>
+        {g.complete && FEEDBACK_URL && (
+          <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="font-display shrink-0 text-xs tracking-widest text-accent-hi hover:text-text">
+            Tell us what you think
+          </a>
+        )}
         <button onClick={() => dispatch({ type: "guide/hide" })} className="font-display shrink-0 text-xs tracking-widest text-muted hover:text-text">
           {g.complete ? "Close" : "Hide guide"}
         </button>

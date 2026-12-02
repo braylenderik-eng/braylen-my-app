@@ -52,6 +52,18 @@ Hide it any time. Saves from before the guide existed don't show it.
 for everything else. Dots flag pages that need you. The season, week and cap room sit in the header, and the live
 scoreboard uses team codes so names don't get cut off.
 
+### Sharing, home screen and backups
+
+- **Link previews.** Shared links show a preview card (`src/app/opengraph-image.png`, also used for X). The base URL
+  comes from Vercel's production URL, so renaming the project or adding a domain needs no code change.
+- **Add to Home Screen.** `src/app/manifest.ts` plus the icons in `public/icons/` and `src/app/apple-icon.png` let
+  phones install it; it opens full screen with its own icon.
+- **Save backup.** Saves live in the browser, so **Save backup** (footer, or More on phones) downloads the dynasty as
+  a file, and **Restore a save from a backup file** on the title screen brings it back, on any device. Older saves
+  are migrated; anything that isn't a Portal Wars save is refused rather than replacing your dynasty.
+- **Feedback.** Set `FEEDBACK_URL` in `src/lib/site.ts` (or `NEXT_PUBLIC_FEEDBACK_URL` in Vercel) to a form or
+  Discord link and a **Send feedback** link appears in the footer, the More menu and the finished first-week guide.
+
 ### Coaching career
 
 New dynasties track your coach's career.

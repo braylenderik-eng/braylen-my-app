@@ -267,6 +267,7 @@ export type Action =
   | { type: "recap/seen" }
   | { type: "guide/seen"; step: GuideStepId }
   | { type: "guide/hide" }
+  | { type: "save/import"; state: GameState } // an already-validated backup (see importSave)
   | { type: "reset" };
 
 // ---- Initial state --------------------------------------------------------------
@@ -684,6 +685,9 @@ export function reducer(s: GameState, a: Action): GameState {
       const guide = markGuide(s.guide, a.step);
       return guide === s.guide ? s : { ...s, guide };
     }
+
+    case "save/import":
+      return a.state;
 
     case "guide/hide":
       return s.guide ? { ...s, guide: { ...s.guide, hidden: true } } : s;
@@ -1512,5 +1516,30 @@ export function loadState(raw: string | null): GameState {
     return parsed;
   } catch {
     return initialState();
+  }
+}
+
+// ---- Backups ------------------------------------------------------------------------
+
+const SAVE_APP = "portal-wars";
+
+/** A save as a backup file's contents. */
+export function exportSave(s: GameState, exported = new Date()): string {
+  return JSON.stringify({ app: SAVE_APP, exported: exported.toISOString(), save: s });
+}
+
+/**
+ * Read a backup file. Older saves are migrated like any other; anything that isn't a Portal Wars save
+ * (or is damaged) returns null rather than a fresh game, so it can never silently replace a dynasty.
+ */
+export function importSave(raw: string): GameState | null {
+  try {
+    const file = JSON.parse(raw);
+    const save = file?.app === SAVE_APP ? file.save : file;
+    if (!save || typeof save !== "object" || typeof save.seed !== "number" || typeof save.version !== "number") return null;
+    const s = loadState(JSON.stringify(save));
+    return s.version === STATE_VERSION && s.seed === save.seed ? s : null;
+  } catch {
+    return null;
   }
 }
