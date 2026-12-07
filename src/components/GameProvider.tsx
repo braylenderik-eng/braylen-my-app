@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useReducer, type Dispatch, type ReactNode } from "react";
-import { initialState, loadState, reducer, STORAGE_KEY, type Action, type GameState } from "@/lib/game/state";
+import { initialState, reducer, RECOVERY_KEY, STORAGE_KEY, tryLoadState, type Action, type GameState } from "@/lib/game/state";
 
 interface Ctx {
   state: GameState;
@@ -10,26 +10,34 @@ interface Ctx {
   title: boolean; // the app just opened: show the title screen first
   hasSave: boolean; // a save exists in this browser
   closeTitle: () => void; // continue the current save
+  loadFailed: boolean; // a save was found but couldn't be read; a copy is kept under RECOVERY_KEY
 }
 
 const GameContext = createContext<Ctx | null>(null);
 
-type Internal = Action | { type: "@@load"; state: GameState; hasSave: boolean } | { type: "@@closeTitle" };
+type Internal = Action | { type: "@@load"; state: GameState; hasSave: boolean; failed: boolean } | { type: "@@closeTitle" };
 interface Root {
   game: GameState;
   hydrated: boolean;
   title: boolean;
   hasSave: boolean;
+  loadFailed: boolean;
 }
 
 function rootReducer(r: Root, a: Internal): Root {
-  if (a.type === "@@load") return { game: a.state, hydrated: true, title: true, hasSave: a.hasSave };
+  if (a.type === "@@load") return { game: a.state, hydrated: true, title: true, hasSave: a.hasSave, loadFailed: a.failed };
   if (a.type === "@@closeTitle") return { ...r, title: false };
-  return { title: false, hydrated: r.hydrated, hasSave: true, game: reducer(r.game, a) };
+  return { ...r, title: false, hasSave: true, game: reducer(r.game, a) };
 }
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [{ game: state, hydrated, title, hasSave }, dispatch] = useReducer(rootReducer, undefined, () => ({ game: initialState(0), hydrated: false, title: false, hasSave: false }));
+  const [{ game: state, hydrated, title, hasSave, loadFailed }, dispatch] = useReducer(rootReducer, undefined, () => ({
+    game: initialState(0),
+    hydrated: false,
+    title: false,
+    hasSave: false,
+    loadFailed: false,
+  }));
 
   // Load the save after mount so the server render and first client render match.
   // (Before that, a fixed-seed placeholder renders hidden; loadState gives a new save a random seed.)
@@ -40,7 +48,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
     } catch {
       // Storage can be blocked (private mode); play without saving.
     }
-    dispatch({ type: "@@load", state: loadState(raw), hasSave: raw !== null });
+    const loaded = raw ? tryLoadState(raw) : null;
+    // A save we can't read (damaged, or from a newer version) is never overwritten: keep a copy first, and
+    // don't count it as a save, so nothing is written until the player starts or restores something.
+    if (raw && !loaded) {
+      try {
+        window.localStorage.setItem(RECOVERY_KEY, raw);
+      } catch {
+        // Nothing more we can do; the original stays in place until the player acts.
+      }
+    }
+    dispatch({ type: "@@load", state: loaded ?? initialState(), hasSave: !!loaded, failed: !!raw && !loaded });
   }, []);
 
   useEffect(() => {
@@ -52,7 +70,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
   }, [state, hydrated, hasSave]);
 
-  return <GameContext.Provider value={{ state, dispatch: dispatch as Dispatch<Action>, hydrated, title, hasSave, closeTitle: () => dispatch({ type: "@@closeTitle" }) }}>{children}</GameContext.Provider>;
+  return <GameContext.Provider value={{ state, dispatch: dispatch as Dispatch<Action>, hydrated, title, hasSave, closeTitle: () => dispatch({ type: "@@closeTitle" }), loadFailed }}>{children}</GameContext.Provider>;
 }
 
 export function useGame() {

@@ -24,6 +24,8 @@ import {
 import { DEFAULT_PLAN, simulateGame, type GamePlan, type GameResult, type GameTimeRisk, type SimOptions, type StatLine } from "./sim";
 
 export const STORAGE_KEY = "portal-wars-v3";
+/** Where a save that failed to load is kept, so it's never lost (it can be downloaded from the title screen). */
+export const RECOVERY_KEY = "portal-wars-v3-recovered";
 export const STATE_VERSION = 12;
 
 // ---- Calendar and playoff format ------------------------------------------------
@@ -1455,8 +1457,33 @@ function rescaleEconomy(old: GameState): GameState {
   };
 }
 
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+const isNum = (x: unknown) => typeof x === "number" && Number.isFinite(x);
+
+/**
+ * The parts of a save every screen relies on. A file missing any of them (hand-edited, damaged, or from
+ * something else) would crash the game, so it isn't loaded.
+ */
+function isPlayable(s: GameState): boolean {
+  const x = s as unknown as Record<string, unknown>;
+  return (
+    isNum(s.seed) && isNum(s.season) && isNum(s.week) && isNum(s.nilBudget) && isNum(s.hype) &&
+    typeof s.team === "string" && s.team in TEAMS &&
+    ["players", "standings", "recaps", "news", "history", "bids", "scouts", "rivalries", "awards", "draftHistory"].every((k) => Array.isArray(x[k])) &&
+    ["schedule", "depth", "injuries", "gameTime", "seasonStats", "teamRatings", "plan", "program"].every((k) => isObj(x[k])) &&
+    isObj(s.scenarios) && Array.isArray(s.scenarios.open) && Array.isArray(s.scenarios.log) &&
+    s.players.every((p) => isObj(p) && typeof p.id === "string" && typeof p.name === "string" && isNum(p.ovr)) &&
+    s.standings.every((t) => isObj(t) && typeof t.id === "string" && t.id in TEAMS)
+  );
+}
+
+/** A new game when there's no save (or it can't be read). Use tryLoadState to tell the two apart. */
 export function loadState(raw: string | null): GameState {
-  if (!raw) return initialState();
+  return (raw ? tryLoadState(raw) : null) ?? initialState();
+}
+
+/** Read and migrate a save. Returns null if it can't be read, rather than a new game, so the caller can protect it. */
+export function tryLoadState(raw: string): GameState | null {
   try {
     let parsed = JSON.parse(raw) as GameState;
     // Version 3 saves predate multiple seasons: they are Season 1 on the fixed schedule.
@@ -1512,10 +1539,10 @@ export function loadState(raw: string | null): GameState {
     // Saves from before the offseason update: no offseason field, and an older report shape.
     if (parsed && parsed.offseason === undefined) parsed = { ...parsed, offseason: null };
     if (parsed?.lastOffseason) parsed = { ...parsed, lastOffseason: { ...emptyReport(), ...parsed.lastOffseason } };
-    if (parsed?.version !== STATE_VERSION || !Array.isArray(parsed.standings) || !parsed.depth || typeof parsed.seed !== "number") return initialState();
+    if (parsed?.version !== STATE_VERSION || !isPlayable(parsed)) return null;
     return parsed;
   } catch {
-    return initialState();
+    return null;
   }
 }
 
@@ -1537,8 +1564,8 @@ export function importSave(raw: string): GameState | null {
     const file = JSON.parse(raw);
     const save = file?.app === SAVE_APP ? file.save : file;
     if (!save || typeof save !== "object" || typeof save.seed !== "number" || typeof save.version !== "number") return null;
-    const s = loadState(JSON.stringify(save));
-    return s.version === STATE_VERSION && s.seed === save.seed ? s : null;
+    const s = tryLoadState(JSON.stringify(save));
+    return s && s.seed === save.seed ? s : null;
   } catch {
     return null;
   }

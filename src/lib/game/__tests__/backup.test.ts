@@ -23,4 +23,18 @@ describe("save backups", () => {
       expect(importSave(junk)).toBeNull();
     }
   });
+
+  test("a file that looks like a save but would crash the game is refused", () => {
+    const good = initialState(8);
+    const broken = [
+      { ...good, team: "nope" }, // a team that doesn't exist
+      { version: STATE_VERSION, seed: 3, standings: [], depth: {} }, // the core missing
+      { ...good, players: "lots" },
+      { ...good, scenarios: null },
+      { ...good, schedule: undefined },
+      { ...good, recaps: {} },
+    ];
+    for (const b of broken) expect(importSave(JSON.stringify(b))).toBeNull();
+    expect(importSave(JSON.stringify(good))?.seed).toBe(8);
+  });
 });

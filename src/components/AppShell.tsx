@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { weekLabel, type GameState } from "@/lib/game/state";
+import { RECOVERY_KEY, weekLabel, type GameState } from "@/lib/game/state";
 import { TEAMS } from "@/lib/game/data";
 import { Button, ButtonLink, cx, Dialog } from "./ui";
 import { useGame } from "./GameProvider";
@@ -35,7 +35,7 @@ export function navDots(state: GameState): Set<string> {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { state, dispatch, hydrated, title, hasSave, closeTitle } = useGame();
+  const { state, dispatch, hydrated, title, hasSave, closeTitle, loadFailed } = useGame();
   const path = usePathname();
   const showTitle = hydrated && title && path !== "/new";
   const [confirmReset, setConfirmReset] = useState(false);
@@ -99,7 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
         {/* Always render the page (Next validates every segment); hide it until the save has loaded. */}
         {!hydrated && <p className="font-display py-20 text-center tracking-widest text-muted">Loading season…</p>}
-        {showTitle && <TitleScreen state={state} hasSave={hasSave} onContinue={closeTitle} onQuickStart={() => dispatch({ type: "reset" })} onRestore={() => setBackup(true)} />}
+        {showTitle && <TitleScreen state={state} hasSave={hasSave} loadFailed={loadFailed} onContinue={closeTitle} onQuickStart={() => dispatch({ type: "reset" })} onRestore={() => setBackup(true)} />}
         <div hidden={!hydrated || showTitle}>{children}</div>
       </main>
 
@@ -153,17 +153,20 @@ export function AppShell({ children }: { children: ReactNode }) {
 function TitleScreen({
   state,
   hasSave,
+  loadFailed,
   onContinue,
   onQuickStart,
   onRestore,
 }: {
   state: GameState;
   hasSave: boolean;
+  loadFailed: boolean;
   onContinue: () => void;
   onQuickStart: () => void;
   onRestore: () => void;
 }) {
   const where = state.offseason ? "Offseason" : weekLabel(state.week, state.season);
+  const [confirmQuick, setConfirmQuick] = useState(false);
   return (
     <div className="mx-auto max-w-2xl py-10 text-center">
       <p className="font-display text-xs tracking-[0.3em] text-accent-hi">College football GM</p>
@@ -174,6 +177,7 @@ function TitleScreen({
         Pick a program, set your schemes, recruit through the season, survive Early Signing Day and the January transfer window, and
         chase a title in the new playoff.
       </p>
+      {loadFailed && <DamagedSave />}
       <div className="mx-auto mt-8 grid max-w-md gap-3">
         <ButtonLink href="/new" className="py-4 text-base">
           New dynasty
@@ -183,16 +187,65 @@ function TitleScreen({
             Continue: {TEAMS[state.team].name} · Season {state.season}, {where}
           </Button>
         )}
-        <Button variant="ghost" onClick={onQuickStart} className="py-3">
+        <Button variant="ghost" onClick={() => (hasSave ? setConfirmQuick(true) : onQuickStart())} className="py-3">
           Quick start: Lone Star, Week 11
         </Button>
       </div>
       <p className="mt-3 text-xs text-dim">
         The quick start drops you into a playoff push with two weeks left in the 2026 season{hasSave ? " and replaces your current save" : ""}.
       </p>
+      <Dialog open={confirmQuick} title="Replace your dynasty?" onClose={() => setConfirmQuick(false)}>
+        <p className="text-sm text-muted">
+          The quick start replaces your current save ({TEAMS[state.team].name}, Season {state.season}, {where}). Back it up first if you might want it back.
+        </p>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <Button variant="outline" onClick={() => setConfirmQuick(false)}>
+            Keep my dynasty
+          </Button>
+          <Button
+            onClick={() => {
+              setConfirmQuick(false);
+              onQuickStart();
+            }}
+          >
+            Start the quick start
+          </Button>
+        </div>
+      </Dialog>
       <button onClick={onRestore} className="font-display mt-6 text-xs tracking-widest text-muted underline-offset-4 hover:text-text hover:underline">
         Restore a save from a backup file
       </button>
+    </div>
+  );
+}
+
+/** Shown when a save exists but can't be opened (damaged, or from a newer version of the game). */
+function DamagedSave() {
+  const download = () => {
+    let raw = "";
+    try {
+      raw = window.localStorage.getItem(RECOVERY_KEY) ?? "";
+    } catch {
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "portal-wars-damaged-save.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <div role="alert" className="mx-auto mt-6 max-w-md rounded-md border border-gold/50 bg-gold/10 p-4 text-left text-sm">
+      <p className="font-semibold text-text">We couldn&apos;t open your saved dynasty.</p>
+      <p className="mt-1 text-muted">
+        It may be damaged, or from a newer version of the game. A copy is kept on this device, so starting something new won&apos;t erase it.
+      </p>
+      <Button variant="outline" className="mt-3 w-full" onClick={download}>
+        Download the damaged save
+      </Button>
     </div>
   );
 }
