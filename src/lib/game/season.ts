@@ -165,7 +165,7 @@ export function ageRoster(players: Player[], seed: number, season: number) {
     let ovr = p.ovr;
     if (p.yr === "HS") report.enrolled.push(p);
     else {
-      const gain = Math.max(0, Math.round((pot - p.ovr) * 0.4 + (rng() - 0.35) * 3)) + (p.redshirt ? 1 : 0);
+      const gain = Math.max(0, Math.round((pot - p.ovr) * 0.48 + (rng() - 0.35) * 3)) + (p.redshirt ? 1 : 0);
       ovr = Math.min(pot, p.ovr + gain);
       if (ovr !== p.ovr) report.progressed.push({ player: p, from: p.ovr, to: ovr });
     }

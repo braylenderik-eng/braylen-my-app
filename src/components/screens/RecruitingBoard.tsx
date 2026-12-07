@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { TEAMS } from "@/lib/game/data";
 import { commitChance, MAX_PITCHES_PER_WEEK, PITCH_COST, VISIT_COST, type Prospect } from "@/lib/game/recruiting";
+import * as Rec from "@/lib/game/recruiting";
 import { POS_LABEL, STARTERS, type Pos } from "@/lib/game/roster";
 import { keyDates, rosterSpots, type GameState } from "@/lib/game/state";
 import { money, pct } from "@/lib/format";
@@ -51,15 +52,17 @@ export function RecruitingBoard({ state }: { state: GameState }) {
         <Stat label="Points this week" value={active ? rec.points : "—"} tone="gold" />
         <Stat label="Cap room" value={money(state.nilBudget)} />
         <Stat label="Spots next season" value={spots} />
-        <Stat label={rec.signed ? "Signed" : "Offers out"} value={rec.signed ? signed.length : offers} tone={rec.signed ? "good" : undefined} />
+        <Stat label={rec.signed ? "Signed" : "Offers out"} value={rec.signed ? signed.length : `${offers} / ${Rec.offerLimit(spots)}`} tone={rec.signed ? "good" : undefined} />
       </div>
 
       {active && (
         <p className="px-4 pb-3 text-sm text-muted">
           Points refresh each week you play. A <b className="text-text">pitch</b> costs {PITCH_COST} (up to {MAX_PITCHES_PER_WEEK} per prospect a week, each worth a
           little less); an <b className="text-text">official visit</b> costs {VISIT_COST} and is a big boost, once per prospect. Only prospects with an{" "}
-          <b className="text-text">NIL/revenue-share offer</b> can sign; offers reserve the money and a spot. Rivals push every week. On Early Signing Day,
-          right after the last regular-season game, each offered prospect signs with you or his top rival. Signees enroll after the season.
+          <b className="text-text">NIL/revenue-share offer</b> can sign; an offer reserves its money. You can have up to twice your open spots in
+          offers out, since you won&apos;t win them all. Rivals push every week. On Early Signing Day, right after the last regular-season game, each
+          offered prospect picks you or his top rival, and the best who pick you fill your spots (anyone left over gets his money back). Signees enroll
+          after the season.
         </p>
       )}
 
@@ -90,6 +93,7 @@ function ProspectRow({ p, state, needs, spots, active }: { p: Prospect; state: G
   const { dispatch } = useGame();
   const rec = state.recruiting!;
   const leading = p.you >= p.them;
+  const canOffer = Rec.offersOut(rec) < Rec.offerLimit(spots);
   const [sheet, setSheet] = useState(false);
   const mine = p.offerAmt ?? p.ask;
   const raiseTo = p.offered ? nextTier(p.ask, mine) : null;
@@ -166,7 +170,7 @@ function ProspectRow({ p, state, needs, spots, active }: { p: Prospect; state: G
                 <Tag tone="gold">Countered {money(p.counter)}</Tag>
                 <Button
                   className="px-2.5 py-1.5 text-xs"
-                  disabled={!active || state.nilBudget < p.counter || spots < 1}
+                  disabled={!active || state.nilBudget < p.counter || !canOffer}
                   onClick={() => dispatch({ type: "recruit/offer", id: p.id, amount: p.counter })}
                 >
                   Accept {money(p.counter)}
@@ -191,7 +195,7 @@ function ProspectRow({ p, state, needs, spots, active }: { p: Prospect; state: G
               </>
             ) : (
               !sheet && (
-                <Button className="px-2.5 py-1.5 text-xs" disabled={!active || spots < 1} onClick={() => setSheet(true)}>
+                <Button className="px-2.5 py-1.5 text-xs" disabled={!active || !canOffer} onClick={() => setSheet(true)}>
                   {p.counter ? "Negotiate" : "Make offer"}
                 </Button>
               )

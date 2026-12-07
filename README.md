@@ -222,6 +222,13 @@ portal premium.
 - **Prestige counts less** in a recruit's starting interest than it used to. Fit, region, pitches and visits matter as much.
 - **The rival schools** recruiting against you are spread across all 40 programs.
 
+**Recruiting classes and long dynasties.** You can have up to twice your open spots in offers out, since you won't win
+every battle (each offer reserves its money). On Early Signing Day the best prospects who pick you fill your open
+spots, and anyone left over gets his money back. The board has 40 prospects. Programs are built to cycle: a blue blood
+that recruits well stays strong for a few seasons, then slides toward the middle as its starting roster graduates and
+needs a rebuild, while a lower program that recruits well climbs. `src/lib/game/__tests__/balance.test.ts` plays whole
+dynasties with bot coaches to keep it that way.
+
 **NIL negotiations.** Every offer is a negotiation against a rival school's number:
 
 - **Offer sheet.** Pick an amount (lowball at 90% of his ask, his ask, above ask at 115%, or a max offer at 130%)

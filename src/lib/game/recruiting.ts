@@ -98,13 +98,15 @@ export function createBoard(
   const others = ALL_TEAMS.filter((t) => t !== team);
   // A short cycle means you're joining late: interest has already built up on both sides.
   const head = weeks < 6 ? 8 : 0;
-  const STAR_SPREAD: (2 | 3 | 4 | 5)[] = [5, 5, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2];
+  // 40 prospects: enough to fill a full class even though you'll lose some battles. (The first 24 are
+  // the original board, so their order and ids are unchanged.)
+  const STAR_SPREAD: (2 | 3 | 4 | 5)[] = [5, 5, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 5, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2];
   const board: Prospect[] = STAR_SPREAD.map((stars, i) => {
     const who = makePerson(["recruit", seed, classSeason, i]);
     const r = who.rng;
     const pos = weightedPos(r, weights);
     const local = inRegion(team, who.hometown);
-    const ovr = { 5: 74, 4: 70, 3: 66, 2: 62 }[stars] + Math.floor(r() * 6);
+    const ovr = { 5: 77, 4: 73, 3: 69, 2: 65 }[stars] + Math.floor(r() * 6);
     const room = playingTime(players, pos, ovr + 6, STARTERS[pos]);
     return {
       id: `hs-${classSeason}-${i}`,
@@ -112,7 +114,7 @@ export function createBoard(
       pos,
       stars,
       ovr,
-      pot: { 5: 92, 4: 86, 3: 80, 2: 75 }[stars] + Math.floor(r() * 7),
+      pot: { 5: 94, 4: 88, 3: 82, 2: 77 }[stars] + Math.floor(r() * 7),
       ask: recruitAsk(stars, pos, r),
       hometown: who.hometown,
       rival: pick(r, others),
@@ -136,11 +138,16 @@ export function createBoard(
 }
 
 /** Roster spots next season: seniors leave, signees and offers take spots. */
-export function openSpotsNextYear(players: Player[], rec: RecruitingState | null) {
+/** Roster room next season (seniors counted as gone; earlier signees count). Offers don't use it up. */
+export function openSpotsNextYear(players: Player[], rec?: RecruitingState | null) {
+  void rec; // kept for callers; offers no longer use up spots
   const returning = players.filter((p) => p.yr !== "Sr").length; // includes earlier high-school signees
-  const offers = rec ? rec.board.filter((p) => p.offered && p.status === "open").length : 0;
-  return ROSTER_MAX - returning - offers;
+  return Math.max(0, ROSTER_MAX - returning);
 }
+
+/** Like real programs, you can offer more players than you have room for: up to twice your open spots. */
+export const offerLimit = (spots: number) => Math.max(0, spots * 2);
+export const offersOut = (rec: RecruitingState) => rec.board.filter((p) => p.offered && p.status === "open").length;
 
 /** Chance a prospect with an offer picks you on Signing Day. */
 export function commitChance(p: Pick<Prospect, "you" | "them"> & Partial<Pick<Prospect, "offerAmt" | "rivalOffer" | "ask">>) {
@@ -183,7 +190,7 @@ const k = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2)}M` : `$
 export function offer(rec: RecruitingState, id: string, nil: number, spots: number, amount?: number, years = 1) {
   const p = rec.board.find((x) => x.id === id);
   const amt = amount ?? p?.ask ?? 0;
-  if (rec.signed || !p || p.status !== "open" || p.offered || nil < amt || spots < 1 || amt <= 0) return { rec, nil };
+  if (rec.signed || !p || p.status !== "open" || p.offered || nil < amt || offersOut(rec) >= offerLimit(spots) || amt <= 0) return { rec, nil };
   if (amt < p.ask && p.you < p.them + 5) {
     const counter = Math.max(p.ask, offerAmount(p.rivalOffer ?? p.ask, 0.95));
     const note = `${p.name} turned down the lowball and countered at ${k(counter)}.`;
@@ -248,15 +255,29 @@ export function advanceWeek(rec: RecruitingState, seed: number, season: number, 
 }
 
 /** Early Signing Day: offered prospects sign with you or their top rival. Signees join as high-school signees. */
-export function signingDay(players: Player[], rec: RecruitingState, nil: number, seed: number) {
+export function signingDay(players: Player[], rec: RecruitingState, nil: number, seed: number, spots = openSpotsNextYear(players, rec)) {
   const rng = makeRng(hashSeed("signing-day", seed, rec.classSeason));
   const signees: Player[] = [];
   const log: string[] = [];
   let next = players;
+  // Who picks you (decided in board order, so it's reproducible), then the best of them fill your spots.
+  const picks = new Set(rec.board.filter((p) => p.status === "open" && p.offered && rng() < commitChance(p)).map((p) => p.id));
+  const room = new Set(
+    rec.board
+      .filter((p) => picks.has(p.id))
+      .sort((a, b) => b.stars - a.stars || b.pot - a.pot)
+      .slice(0, spots)
+      .map((p) => p.id),
+  );
   const board = rec.board.map((p) => {
     if (p.status !== "open") return p;
     if (!p.offered) return { ...p, status: "lost" as const };
-    if (rng() < commitChance(p)) {
+    if (picks.has(p.id) && !room.has(p.id)) {
+      nil += p.offerAmt ?? p.ask;
+      log.push(`${"★".repeat(p.stars)} ${p.pos} ${p.name} picked you, but you had no room. His offer money is back.`);
+      return { ...p, status: "lost" as const };
+    }
+    if (room.has(p.id)) {
       const pl: Player = { id: p.id, name: uniqueName(p.name, new Set(next.map((x) => x.name))), num: freeNumber(next, rng), pos: p.pos, yr: "HS", ovr: p.ovr, pot: p.pot, hometown: p.hometown, nil: p.offerAmt ?? p.ask, source: "recruit", contractYears: p.years ?? 1 };
       next = [...next, pl];
       signees.push(pl);
