@@ -49,11 +49,14 @@ describe("January transfer window", () => {
     expect(rosterSpots(s)).toBe(spots - 3);
     expect(reducer(s, { type: "offseason/bid", id: targets[0].id })).toBe(s);
 
+    const before = s;
     s = reducer(s, { type: "offseason/closePortal" });
     expect(off(s).phase).toBe("ready");
     const signed = off(s).bids.filter((b) => b.status === "signed");
     expect(signed.length + off(s).bids.filter((b) => b.status === "lost").length).toBe(3);
-    expect(s.nilBudget).toBe(budget - signed.reduce((n, b) => n + b.amount, 0));
+    // Winning bids are spent; lost bids come back; players who left (undecided departures, early entrants) free their pay.
+    const left = before.players.filter((p) => !s.players.some((q) => q.id === p.id)).reduce((n, p) => n + p.nil, 0);
+    expect(s.nilBudget).toBe(budget - signed.reduce((n, b) => n + b.amount, 0) + left);
     for (const b of signed) expect(s.players.some((p) => p.id === b.id && p.source === "portal")).toBe(true);
   });
 
@@ -65,7 +68,7 @@ describe("January transfer window", () => {
     s = reducer(s, { type: "offseason/departure", playerId: keep.playerId, call: "keep" });
     expect(s.nilBudget).toBe(budget - keep.keepCost);
     s = reducer(s, { type: "offseason/departure", playerId: keep.playerId, call: "release" });
-    expect(s.nilBudget).toBe(budget);
+    expect(s.nilBudget).toBe(budget + s.players.find((p) => p.id === keep.playerId)!.nil); // letting him go frees his pay
     s = reducer(s, { type: "offseason/departure", playerId: keep.playerId, call: "keep" });
     s = reducer(s, { type: "offseason/closePortal" });
     expect(s.players.some((p) => p.id === keep.playerId)).toBe(true);

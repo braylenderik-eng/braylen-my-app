@@ -3,6 +3,7 @@ import { FINAL_WEEK } from "../data";
 import * as Eco from "../economy";
 import { bidEdge, moneyEdge, nextTier, offerAmount, OFFER_TIERS } from "../negotiation";
 import * as Rec from "../recruiting";
+import * as Ev from "../events";
 import { initialState, loadState, reducer, seasonOver, STATE_VERSION, type GameState } from "../state";
 
 const rec = (s: GameState) => s.recruiting!;
@@ -167,5 +168,88 @@ describe("migration", () => {
     expect(m.version).toBe(STATE_VERSION);
     expect(m.recruiting!.board[0]).toMatchObject({ offered: true, offerAmt: p.ask });
     for (const x of m.recruiting!.board) expect(x.rivalOffer).toBeGreaterThanOrEqual(x.ask * 0.7);
+  });
+});
+
+describe("exploits", () => {
+  test("offering and withdrawing over and over doesn't raise a recruit's interest", () => {
+    let s = initialState(5);
+    const p = rec(s).board.find((x) => !x.offered && x.stars >= 4)!;
+    const nil = s.nilBudget;
+    for (let i = 0; i < 12; i++) {
+      s = reducer(s, { type: "recruit/offer", id: p.id, amount: offerAmount(p.ask, 1.3), years: 3 });
+      s = reducer(s, { type: "recruit/withdraw", id: p.id });
+    }
+    const q = rec(s).board.find((x) => x.id === p.id)!;
+    expect(q.you).toBeLessThanOrEqual(p.you);
+    expect(s.nilBudget).toBe(nil);
+  });
+});
+
+describe("flip threats", () => {
+  test("matching a rival's flip offer raises your offer, and the money comes back if he leaves", () => {
+    const s = initialState(1);
+    const p = rec(s).board.find((x) => x.offered)!; // the inherited commitment
+    const before = p.offerAmt!;
+    const world = { ...s, finalWeek: FINAL_WEEK, homeGame: true } as unknown as Ev.World;
+    const sc = { id: "t", kind: "flip", week: s.week, deadline: s.week, title: "", body: "", options: [{ id: "match", label: "", detail: "" }, { id: "hold", label: "", detail: "" }], defaultOption: "hold", target: p.id, rival: p.rival, amount: 300_000 } as Ev.Scenario;
+    const { patch } = Ev.resolve(world, sc, "match", 1);
+    const q = patch.recruiting!.board.find((x) => x.id === p.id)!;
+    expect(patch.nilBudget).toBe(s.nilBudget - 300_000);
+    expect(q.offerAmt).toBe(before + 300_000); // the money is in his offer...
+    expect(q.ask).toBe(p.ask); // ...not added to what he asks for
+    const back = Rec.withdraw(patch.recruiting!, p.id, patch.nilBudget!);
+    expect(back.nil).toBe(s.nilBudget + before); // pulling the offer returns all of it: the original and the match
+  });
+});
+
+describe("players who leave in January free their pay", () => {
+  const toPortal = (seed: number) => {
+    let s = initialState(seed);
+    while (!seasonOver(s)) s = reducer(s, { type: "sim/week" });
+    return reducer(s, { type: "offseason/start" });
+  };
+  const withDepartures = () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const s = toPortal(seed);
+      if (s.offseason!.departures.length >= 2) return s;
+    }
+    throw new Error("no seed with two departures");
+  };
+
+  test("letting a player go frees his pay right away, and changing your mind takes it back", () => {
+    const s = withDepartures();
+    const d = s.offseason!.departures[0];
+    const pay = s.players.find((p) => p.id === d.playerId)!.nil;
+    const released = reducer(s, { type: "offseason/departure", playerId: d.playerId, call: "release" });
+    expect(released.nilBudget).toBe(s.nilBudget + pay);
+    const kept = reducer(released, { type: "offseason/departure", playerId: d.playerId, call: "keep" });
+    expect(kept.nilBudget).toBe(s.nilBudget - d.keepCost);
+  });
+
+  test("everyone who leaves when the window closes frees his pay exactly once", () => {
+    const s = withDepartures();
+    const [a, b] = s.offseason!.departures;
+    const payOf = (id: string) => s.players.find((p) => p.id === id)!.nil;
+    let t = reducer(s, { type: "offseason/departure", playerId: a.playerId, call: "release" }); // freed now
+    // b is left undecided: he leaves at close. Remove bids and early entries to isolate departures.
+    t = { ...t, offseason: { ...t.offseason!, bids: [], declarations: [] } };
+    const closed = reducer(t, { type: "offseason/closePortal" });
+    expect(closed.nilBudget).toBe(s.nilBudget + payOf(a.playerId) + payOf(b.playerId));
+  });
+
+  test("an early NFL entrant who goes pro frees his pay", () => {
+    for (let seed = 1; seed < 80; seed++) {
+      const s = toPortal(seed);
+      const decl = s.offseason!.declarations ?? [];
+      if (!decl.length) continue;
+      const t = { ...s, offseason: { ...s.offseason!, bids: [], departures: [], declarations: decl.map((d) => ({ ...d, call: "release" as const })) } };
+      const closed = reducer(t, { type: "offseason/closePortal" });
+      const gone = s.players.filter((p) => !closed.players.some((q) => q.id === p.id) && decl.some((d) => d.playerId === p.id));
+      if (!gone.length) continue;
+      expect(closed.nilBudget).toBe(t.nilBudget + gone.reduce((n, p) => n + p.nil, 0));
+      return;
+    }
+    throw new Error("no early entrant found");
   });
 });

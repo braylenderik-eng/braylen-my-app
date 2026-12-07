@@ -59,7 +59,7 @@ export function OffseasonPortal({ state }: { state: GameState }) {
 
       {off.departures.length > 0 && (
         <Panel kicker="Your players" title="Want to transfer" className="mb-5">
-          <p className="mb-3 text-sm text-muted">These backups want more playing time. Pay an NIL raise to keep them, or let them go and use the roster spot.</p>
+          <p className="mb-3 text-sm text-muted">These backups want more playing time. Pay an NIL raise to keep them, or let them go: his pay and roster spot free up right away. Anyone undecided leaves when the window closes.</p>
           <ul className="space-y-2">
             {off.departures.map((d) => {
               const p = byId.get(d.playerId);

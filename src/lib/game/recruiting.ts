@@ -16,6 +16,8 @@ export const ROSTER_MAX = 40; // the game tracks ~40 key players (real FBS roste
 export const PITCH_COST = 1;
 export const VISIT_COST = 4;
 export const MAX_PITCHES_PER_WEEK = 3;
+/** Interest lost on top of the offer's own boost when you pull an offer. */
+export const WITHDRAW_PENALTY = 2;
 export const SIGNING_DAY = "Dec 2–4"; // early signing period
 
 export interface Prospect {
@@ -40,6 +42,7 @@ export interface Prospect {
   offerAmt?: number; // your offer (when offered)
   years?: number; // length of your offer
   counter?: number; // he countered your lowball at this amount
+  warmth?: number; // interest your offer (and raises) added; withdrawing takes it back
   local?: boolean; // from your conference's home region
 }
 
@@ -189,7 +192,10 @@ export function offer(rec: RecruitingState, id: string, nil: number, spots: numb
   const warmth = 5 + (amt > p.ask ? 3 : amt < p.ask ? -3 : 0) + yearsBonus(years);
   return {
     nil: nil - amt,
-    rec: { ...rec, board: rec.board.map((x) => (x.id === id ? { ...x, offered: true, offerAmt: amt, years, counter: undefined, you: clamp(x.you + warmth) } : x)) },
+    rec: {
+      ...rec,
+      board: rec.board.map((x) => (x.id === id ? { ...x, offered: true, offerAmt: amt, years, counter: undefined, warmth: clamp(x.you + warmth) - x.you, you: clamp(x.you + warmth) } : x)),
+    },
   };
 }
 
@@ -198,7 +204,10 @@ export function raise(rec: RecruitingState, id: string, nil: number, amount: num
   const p = rec.board.find((x) => x.id === id);
   const cur = p?.offerAmt ?? p?.ask ?? 0;
   if (rec.signed || !p || !p.offered || p.status !== "open" || amount <= cur || nil < amount - cur) return { rec, nil };
-  return { nil: nil - (amount - cur), rec: { ...rec, board: rec.board.map((x) => (x.id === id ? { ...x, offerAmt: amount, you: clamp(x.you + 3) } : x)) } };
+  return {
+    nil: nil - (amount - cur),
+    rec: { ...rec, board: rec.board.map((x) => (x.id === id ? { ...x, offerAmt: amount, warmth: (x.warmth ?? 5) + clamp(x.you + 3) - x.you, you: clamp(x.you + 3) } : x)) },
+  };
 }
 
 export function withdraw(rec: RecruitingState, id: string, nil: number) {
@@ -206,7 +215,13 @@ export function withdraw(rec: RecruitingState, id: string, nil: number) {
   if (rec.signed || !p || !p.offered || p.status !== "open") return { rec, nil };
   return {
     nil: nil + (p.offerAmt ?? p.ask),
-    rec: { ...rec, board: rec.board.map((x) => (x.id === id ? { ...x, offered: false, offerAmt: undefined, years: undefined, you: clamp(x.you - 5) } : x)) },
+    // He gives back everything the offer won you, and a little more: he noticed you pulling it.
+    rec: {
+      ...rec,
+      board: rec.board.map((x) =>
+        x.id === id ? { ...x, offered: false, offerAmt: undefined, years: undefined, warmth: undefined, you: clamp(x.you - (x.warmth ?? 5) - WITHDRAW_PENALTY) } : x,
+      ),
+    },
   };
 }
 

@@ -66,7 +66,8 @@ describe("in-season scenarios", () => {
     const matched = reducer(withScenario(s, sc), { type: "scenario/choose", id: sc.id, option: "match" });
     const mp = matched.recruiting!.board.find((x) => x.id === p.id)!;
     expect(matched.nilBudget).toBe(s.nilBudget - 100_000);
-    expect(mp.ask).toBe(p.ask + 100_000);
+    expect(mp.offerAmt).toBe((p.offerAmt ?? p.ask) + 100_000); // the money is in his offer
+    expect(mp.ask).toBe(p.ask);
     expect(mp.you).toBeGreaterThan(p.you);
     const held = reducer(withScenario(s, sc), { type: "scenario/choose", id: sc.id, option: "hold" });
     expect(held.nilBudget).toBe(s.nilBudget);

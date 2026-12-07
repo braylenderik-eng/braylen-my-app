@@ -757,8 +757,12 @@ export function reducer(s: GameState, a: Action): GameState {
       const off = s.offseason;
       const d = off?.departures.find((x) => x.playerId === a.playerId);
       if (!off || off.phase !== "portal" || !d || d.call === a.call) return s;
-      // Keeping him costs an NIL raise now; changing your mind refunds it.
-      const nilBudget = s.nilBudget + (d.call === "keep" ? d.keepCost : 0) - (a.call === "keep" ? d.keepCost : 0);
+      // Keeping him costs an NIL raise now; letting him go frees his pay now. Changing your mind undoes either.
+      const pl = s.players.find((p) => p.id === a.playerId);
+      const pay = pl ? pl.nil - (d.call === "keep" ? d.keepCost : 0) : 0;
+      const cost = (c: typeof d.call) => (c === "keep" ? d.keepCost : 0);
+      const freed = (c: typeof d.call) => (c === "release" ? pay : 0);
+      const nilBudget = s.nilBudget + cost(d.call) - cost(a.call) + freed(a.call) - freed(d.call);
       if (nilBudget < 0) return s;
       const raise = a.call === "keep" ? d.keepCost : d.call === "keep" ? -d.keepCost : 0;
       const players = s.players.map((p) => (p.id === a.playerId ? { ...p, nil: p.nil + raise } : p));
@@ -831,6 +835,9 @@ export function reducer(s: GameState, a: Action): GameState {
       const early = s.players.filter((p) => leaving.has(p.id)).map((p) => ({ ...p, early: true }));
       r.players = r.players.filter((p) => !leaving.has(p.id)).map((p) => (raise.has(p.id) ? { ...p, nil: p.nil + raise.get(p.id)! } : p));
       r.nil += refund;
+      // Players who leave free their pay: undecided departures and early entrants now (released ones already did).
+      const undecided = new Set(off.departures.filter((d) => d.call === null).map((d) => d.playerId));
+      r.nil += s.players.filter((p) => undecided.has(p.id) || leaving.has(p.id)).reduce((n, p) => n + p.nil, 0);
       r.off = {
         ...r.off,
         draftPool: [...(off.draftPool ?? []), ...early],
