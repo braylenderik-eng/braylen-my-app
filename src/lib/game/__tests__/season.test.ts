@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { FINAL_WEEK, USER_TEAM } from "../data";
 import { POS_ORDER, STARTERS, starters } from "../roster";
-import { ALL_TEAMS, generateSchedule, potentialOf, SEASON_WEEKS } from "../season";
+import { ALL_TEAMS, baseRatings, driftRatings, generateSchedule, potentialOf, SEASON_WEEKS } from "../season";
 import { initialState, lineup, loadState, PLAYOFF_START, reducer, seasonDoneWeek, seasonOver, standingOf, STORAGE_KEY, type GameState } from "../state";
 
 const finishSeason = (s: GameState) => {
@@ -116,5 +116,20 @@ describe("saves", () => {
     expect(loaded.season).toBe(1);
     expect(loaded.schedule[12]).toBeDefined();
     expect(STORAGE_KEY).toBe("portal-wars-v3");
+  });
+});
+
+describe("league strength over a long dynasty", () => {
+  test("other programs don't keep getting stronger year after year", () => {
+    const avg = (r: Record<string, { off: number; def: number }>) => {
+      const ids = ALL_TEAMS.filter((id) => id !== "stallions");
+      return ids.reduce((n, id) => n + r[id].off + r[id].def, 0) / ids.length;
+    };
+    for (const seed of [1, 2, 3]) {
+      let r = baseRatings();
+      const start = avg(r);
+      for (let season = 2; season <= 11; season++) r = driftRatings(r, seed, season);
+      expect(Math.abs(avg(r) - start)).toBeLessThan(2);
+    }
   });
 });

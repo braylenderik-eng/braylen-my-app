@@ -4,7 +4,7 @@
 import { TEAMS, type Fixture, type TeamId } from "./data";
 import { hashSeed, makeRng } from "./rng";
 import { CONFERENCES, type Rivalry } from "./league";
-import { POS_ORDER, STARTERS, type Player, type Pos, type Year } from "./roster";
+import { POS_ORDER, STARTERS, uniqueName, type Player, type Pos, type Year } from "./roster";
 
 export const SEASON_WEEKS = 12;
 export const ALL_TEAMS = Object.keys(TEAMS) as TeamId[];
@@ -74,6 +74,19 @@ export function generateSchedule(seed: number, rivalries: Rivalry[] = []): Recor
 // ---- Opponents ------------------------------------------------------------------
 
 /** Each offseason every other team drifts a little, pulled gently toward the league middle. */
+/** Where the league's middle sits at the start (per side), so drift keeps the league about as strong as it began. */
+const LEAGUE_MEAN = (() => {
+  const ids = Object.keys(TEAMS) as TeamId[];
+  return { off: ids.reduce((n, id) => n + TEAMS[id].off, 0) / ids.length, def: ids.reduce((n, id) => n + TEAMS[id].def, 0) / ids.length };
+})();
+
+/** The average conference lean, so leans give each conference its style without adding strength overall. */
+const MEAN_LEAN = (() => {
+  const ids = Object.keys(TEAMS) as TeamId[];
+  const lean = (id: TeamId) => CONFERENCES[TEAMS[id].conf]?.lean ?? { off: 0, def: 0 };
+  return { off: ids.reduce((n, id) => n + lean(id).off, 0) / ids.length, def: ids.reduce((n, id) => n + lean(id).def, 0) / ids.length };
+})();
+
 export function driftRatings(prev: Ratings, seed: number, season: number, team: TeamId = "stallions"): Ratings {
   const rng = makeRng(hashSeed("drift", seed, season));
   const next = { ...prev };
@@ -85,7 +98,10 @@ export function driftRatings(prev: Ratings, seed: number, season: number, team: 
       const pull = (target - x) * 0.15;
       return Math.round(Math.max(66, Math.min(93, x + pull + (rng() - 0.5) * 6)));
     };
-    next[id] = { off: step(prev[id].off, 82 + lean.off), def: step(prev[id].def, 82 + lean.def) };
+    // Each program drifts toward a blend of its usual level and the league's middle: strong programs stay
+    // strong, weak ones can climb, and the league as a whole doesn't get stronger every year.
+    const target = (side: "off" | "def") => (TEAMS[id][side] + LEAGUE_MEAN[side]) / 2 + lean[side] - MEAN_LEAN[side];
+    next[id] = { off: step(prev[id].off, target("off")), def: step(prev[id].def, target("def")) };
   }
   return next;
 }
@@ -190,7 +206,7 @@ export function fillAndOrder(players: Player[], depth: Record<Pos, string[]>, se
       const ovr = 62 + Math.floor(who.rng() * 7);
       const w: Player = {
         id: `wo-${season}-${pos}-${i}`,
-        name: who.name,
+        name: uniqueName(who.name, new Set(next.map((x) => x.name))),
         num: freeNumber(next, who.rng),
         pos,
         yr: "Fr",

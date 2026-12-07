@@ -160,11 +160,31 @@ export function teamRatings(_team: TeamId, inp: LineupInput) {
  * A full roster for any program: the Lone Star template, re-rated so the team lands on its own
  * offense/defense rating, with new names, numbers and hometowns. Lone Star keeps its real roster.
  */
+/** A name no one on the roster has yet: a repeat becomes "Jr.", then "II", "III"… (stats are tracked by name). */
+export function uniqueName(name: string, taken: Set<string>): string {
+  if (!taken.has(name)) return name;
+  for (const suffix of ["Jr.", "II", "III", "IV", "V"]) if (!taken.has(`${name} ${suffix}`)) return `${name} ${suffix}`;
+  let n = 6;
+  while (taken.has(`${name} ${n}`)) n++;
+  return `${name} ${n}`;
+}
+
+/** Rename repeats (later players get the suffix; the first keeps his name). */
+export function withUniqueNames<T extends { name: string }>(players: T[]): T[] {
+  const taken = new Set<string>();
+  return players.map((p) => {
+    const name = uniqueName(p.name, taken);
+    taken.add(name);
+    return name === p.name ? p : { ...p, name };
+  });
+}
+
 export function rosterFor(team: TeamId, seed: number): Player[] {
   if (team === "stallions") return ROSTER;
   const shift = { off: (TEAMS[team].off - 84) / SCALE, def: (TEAMS[team].def - 81) / SCALE };
   const rng = makeRng(hashSeed("roster", team, seed));
   const used = new Set<number>();
+  const names = new Set<string>();
   return ROSTER.map((tpl, i) => {
     const side = SIDE[tpl.pos] === "def" ? shift.def : SIDE[tpl.pos] === "off" ? shift.off : (shift.off + shift.def) / 2;
     const ovr = Math.max(55, Math.min(97, Math.round(tpl.ovr + side + (rng() - 0.5) * 4)));
@@ -173,7 +193,9 @@ export function rosterFor(team: TeamId, seed: number): Player[] {
     used.add(num);
     const first = FIRST_NAMES[Math.floor(rng() * FIRST_NAMES.length)];
     const last = LAST_NAMES[Math.floor(rng() * LAST_NAMES.length)];
-    return { ...tpl, id: `${team}-${i}`, name: `${first} ${last}`, num, ovr, nil: marketValue(tpl.pos, ovr, `${team}-${i}`), hometown: HOMETOWNS[Math.floor(rng() * HOMETOWNS.length)] };
+    const name = uniqueName(`${first} ${last}`, names);
+    names.add(name);
+    return { ...tpl, id: `${team}-${i}`, name, num, ovr, nil: marketValue(tpl.pos, ovr, `${team}-${i}`), hometown: HOMETOWNS[Math.floor(rng() * HOMETOWNS.length)] };
   });
 }
 
@@ -255,13 +277,19 @@ export function attributes(pl: Player): { label: string; value: number }[] {
 const FIRST = ["Jalen", "Marcus", "Tyler", "Brandon", "Dre", "Cody", "Isaiah", "Mason", "Trent", "Darius", "Colton", "Rashad", "Wes", "Kendall", "Jace", "Austin", "Malik", "Bryce", "Damon", "Quentin"];
 const LAST = ["Holt", "Banks", "Carter", "Dawson", "Ellison", "Fowler", "Gentry", "Hayes", "Ingram", "Jennings", "Keller", "Lowry", "Maddox", "Nash", "Odom", "Pryor", "Quarles", "Rowland", "Sutton", "Tatum", "Upton", "Vickers", "Whitley", "Yates"];
 
-function nameFor(team: TeamId, slot: string) {
+function baseName(team: TeamId, slot: string) {
   const rng = makeRng(hashSeed("name", team, slot));
   return `${FIRST[Math.floor(rng() * FIRST.length)]} ${LAST[Math.floor(rng() * LAST.length)]}`;
 }
 
 /** Play-by-play names for teams without a hand-written depth chart. */
 export function generatedSkill(team: TeamId): Skill {
+  const taken = new Set<string>();
+  const nameFor = (t: TeamId, slot: string) => {
+    const name = uniqueName(baseName(t, slot), taken);
+    taken.add(name);
+    return name;
+  };
   return {
     qb: nameFor(team, "qb"),
     rb: [nameFor(team, "rb1"), nameFor(team, "rb2")],

@@ -9,7 +9,7 @@ import { hashSeed, makeRng } from "./rng";
 import { inRegion } from "./league";
 import { playingTime, recruitAsk } from "./economy";
 import { moneyEdge, offerAmount, rivalOpening, rivalRaise, yearsBonus } from "./negotiation";
-import { POS_ORDER, STARTERS, type Player, type Pos } from "./roster";
+import { POS_ORDER, STARTERS, uniqueName, type Player, type Pos } from "./roster";
 import { ALL_TEAMS, freeNumber, makePerson } from "./season";
 
 export const ROSTER_MAX = 40; // the game tracks ~40 key players (real FBS rosters are capped at 105)
@@ -257,7 +257,7 @@ export function signingDay(players: Player[], rec: RecruitingState, nil: number,
     if (p.status !== "open") return p;
     if (!p.offered) return { ...p, status: "lost" as const };
     if (rng() < commitChance(p)) {
-      const pl: Player = { id: p.id, name: p.name, num: freeNumber(next, rng), pos: p.pos, yr: "HS", ovr: p.ovr, pot: p.pot, hometown: p.hometown, nil: p.offerAmt ?? p.ask, source: "recruit", contractYears: p.years ?? 1 };
+      const pl: Player = { id: p.id, name: uniqueName(p.name, new Set(next.map((x) => x.name))), num: freeNumber(next, rng), pos: p.pos, yr: "HS", ovr: p.ovr, pot: p.pot, hometown: p.hometown, nil: p.offerAmt ?? p.ask, source: "recruit", contractYears: p.years ?? 1 };
       next = [...next, pl];
       signees.push(pl);
       log.push(`${"★".repeat(p.stars)} ${p.pos} ${p.name} signed with you.`);

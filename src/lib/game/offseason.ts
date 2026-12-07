@@ -8,7 +8,7 @@ import { hashSeed, makeRng } from "./rng";
 import { playingTime, retentionCost, transferAsk } from "./economy";
 import type { Declaration } from "./draft";
 import { bidEdge, rivalOpening } from "./negotiation";
-import { POS_ORDER, STARTERS, type Player, type Pos } from "./roster";
+import { POS_ORDER, STARTERS, uniqueName, type Player, type Pos } from "./roster";
 import { ROSTER_MAX, needWeights, weightedPos } from "./recruiting";
 import { ALL_TEAMS, freeNumber, makePerson } from "./season";
 
@@ -160,7 +160,7 @@ export function closePortal(players: Player[], off: OffseasonState, nil: number,
     if (b.status !== "pending") return b;
     const t = off.pool.find((x) => x.id === b.id)!;
     if (rng() < signChance(t, hype, prestige, b.amount)) {
-      const pl: Player = { id: t.id, name: t.name, num: freeNumber(next, rng), pos: t.pos, yr: t.yr, ovr: t.ovr, pot: t.pot, hometown: `via ${TEAMS[t.from].name}`, nil: b.amount, source: "portal", contractYears: b.years ?? 1 };
+      const pl: Player = { id: t.id, name: uniqueName(t.name, new Set(next.map((x) => x.name))), num: freeNumber(next, rng), pos: t.pos, yr: t.yr, ovr: t.ovr, pot: t.pot, hometown: `via ${TEAMS[t.from].name}`, nil: b.amount, source: "portal", contractYears: b.years ?? 1 };
       next = [...next, pl];
       transfersIn.push(pl);
       log.push(`${t.pos} ${t.name} (${t.ovr}) signed from ${TEAMS[t.from].name}.`);

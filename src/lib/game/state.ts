@@ -20,6 +20,7 @@ import { markGuide, newGuide, type GuideState, type GuideStepId } from "./guide"
 import {
   INITIAL_INJURIES, POS_LABEL, ROSTER, rosterFor, SIDE, STARTERS, initialDepth, isAvailable, ratingLossWithout,
   skillFor, starters, teamRatings, type Injury, type LineupInput, type Player, type Pos,
+  withUniqueNames,
 } from "./roster";
 import { DEFAULT_PLAN, simulateGame, type GamePlan, type GameResult, type GameTimeRisk, type SimOptions, type StatLine } from "./sim";
 
@@ -1547,7 +1548,9 @@ export function tryLoadState(raw: string): GameState | null {
     if (parsed && parsed.offseason === undefined) parsed = { ...parsed, offseason: null };
     if (parsed?.lastOffseason) parsed = { ...parsed, lastOffseason: { ...emptyReport(), ...parsed.lastOffseason } };
     if (parsed?.version !== STATE_VERSION || !isPlayable(parsed)) return null;
-    return parsed;
+    // Older saves could have two players with one name, which merged their stats: rename the later one.
+    const players = withUniqueNames(parsed.players);
+    return players === parsed.players || players.every((p, i) => p === parsed!.players[i]) ? parsed : { ...parsed, players };
   } catch {
     return null;
   }
