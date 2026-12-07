@@ -1,35 +1,26 @@
 "use client";
 
-import { RECOVERY_KEY, STORAGE_KEY } from "@/lib/game/state";
+import { STORAGE_KEY } from "@/lib/game/state";
+import { downloadText, keepRecovered, listRecovered } from "@/lib/recovery";
 
 /**
  * Shown if something breaks while playing. The save is never deleted from here: it can be downloaded,
- * or set aside (kept under RECOVERY_KEY) so the game can start fresh.
+ * or set aside (kept by lib/recovery, never overwritten) so the game can start fresh.
  */
 export function CrashScreen({ retry, reload = () => window.location.reload() }: { retry: () => void; reload?: () => void }) {
-  const read = () => {
-    try {
-      return window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(RECOVERY_KEY);
-    } catch {
-      return null;
-    }
-  };
   const download = () => {
-    const raw = read();
-    if (!raw) return;
-    const url = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "portal-wars-save.json";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    let raw: string | null = null;
+    try {
+      raw = window.localStorage.getItem(STORAGE_KEY);
+    } catch {
+      // Storage unavailable.
+    }
+    raw ??= listRecovered().at(-1)?.raw ?? null;
+    if (raw) downloadText(raw, "portal-wars-save.json");
   };
   const setAside = () => {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) window.localStorage.setItem(RECOVERY_KEY, raw);
+      keepRecovered(window.localStorage.getItem(STORAGE_KEY));
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
       // Storage is unavailable; reloading still starts fresh.

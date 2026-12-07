@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { RECOVERY_KEY, weekLabel, type GameState } from "@/lib/game/state";
+import { weekLabel, type GameState } from "@/lib/game/state";
+import { dismissRecovered, downloadText, listRecovered } from "@/lib/recovery";
 import { TEAMS } from "@/lib/game/data";
 import { Button, ButtonLink, cx, Dialog } from "./ui";
 import { useGame } from "./GameProvider";
@@ -177,7 +178,7 @@ function TitleScreen({
         Pick a program, set your schemes, recruit through the season, survive Early Signing Day and the January transfer window, and
         chase a title in the new playoff.
       </p>
-      {loadFailed && <DamagedSave />}
+      <KeptSaves failedNow={loadFailed} />
       <div className="mx-auto mt-8 grid max-w-md gap-3">
         <ButtonLink href="/new" className="py-4 text-base">
           New dynasty
@@ -219,33 +220,37 @@ function TitleScreen({
   );
 }
 
-/** Shown when a save exists but can't be opened (damaged, or from a newer version of the game). */
-function DamagedSave() {
-  const download = () => {
-    let raw = "";
-    try {
-      raw = window.localStorage.getItem(RECOVERY_KEY) ?? "";
-    } catch {
-      return;
-    }
-    const url = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "portal-wars-damaged-save.json";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
+/**
+ * Saves that couldn't be opened (damaged, or from a newer version) or were set aside after a crash. Shown on
+ * the title screen for as long as any is kept, so they can always be downloaded.
+ */
+function KeptSaves({ failedNow }: { failedNow: boolean }) {
+  const [kept, setKept] = useState(() => listRecovered());
+  if (!kept.length) return null;
+  const latest = kept[kept.length - 1];
   return (
     <div role="alert" className="mx-auto mt-6 max-w-md rounded-md border border-gold/50 bg-gold/10 p-4 text-left text-sm">
-      <p className="font-semibold text-text">We couldn&apos;t open your saved dynasty.</p>
+      <p className="font-semibold text-text">{failedNow ? "We couldn’t open your saved dynasty." : "A save that couldn’t be opened is kept on this device."}</p>
       <p className="mt-1 text-muted">
-        It may be damaged, or from a newer version of the game. A copy is kept on this device, so starting something new won&apos;t erase it.
+        {failedNow
+          ? "It may be damaged, or from a newer version of the game. A copy is kept on this device, so starting something new won’t erase it."
+          : "Download it to keep it, or dismiss it if you don’t need it."}
+        {kept.length > 1 && ` (${kept.length} kept.)`}
       </p>
-      <Button variant="outline" className="mt-3 w-full" onClick={download}>
-        Download the damaged save
-      </Button>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Button variant="outline" onClick={() => downloadText(latest.raw, "portal-wars-damaged-save.json")}>
+          Download the damaged save
+        </Button>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            dismissRecovered(latest.key);
+            setKept(listRecovered());
+          }}
+        >
+          Dismiss
+        </Button>
+      </div>
     </div>
   );
 }

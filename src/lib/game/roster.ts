@@ -161,8 +161,11 @@ export function teamRatings(_team: TeamId, inp: LineupInput) {
  * offense/defense rating, with new names, numbers and hometowns. Lone Star keeps its real roster.
  */
 /** A name no one on the roster has yet: a repeat becomes "Jr.", then "II", "III"… (stats are tracked by name). */
+const SUFFIX = /\s+(Jr\.|II|III|IV|V|\d+)$/;
+
 export function uniqueName(name: string, taken: Set<string>): string {
   if (!taken.has(name)) return name;
+  name = name.replace(SUFFIX, ""); // "Zach Brooks Jr." taken: go on to "Zach Brooks II", not "Jr. Jr."
   for (const suffix of ["Jr.", "II", "III", "IV", "V"]) if (!taken.has(`${name} ${suffix}`)) return `${name} ${suffix}`;
   let n = 6;
   while (taken.has(`${name} ${n}`)) n++;

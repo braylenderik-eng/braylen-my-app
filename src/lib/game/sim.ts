@@ -624,8 +624,9 @@ export function liveWinProbability(margin: number, fractionLeft: number, expecte
 }
 
 
-function lastName(name: string) {
-  const parts = name.split(" ");
+/** The family name for play-by-play ("Zach Brooks Jr." is "Brooks"). */
+export function lastName(name: string) {
+  const parts = name.replace(/\s+(Jr\.|II|III|IV|V|\d+)$/, "").split(" ");
   return parts[parts.length - 1];
 }
 

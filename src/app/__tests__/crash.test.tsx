@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { CrashScreen } from "@/components/CrashScreen";
-import { RECOVERY_KEY, STORAGE_KEY } from "@/lib/game/state";
+import { STORAGE_KEY } from "@/lib/game/state";
+import { listRecovered } from "@/lib/recovery";
 
 beforeEach(() => window.localStorage.clear());
 afterEach(cleanup);
@@ -24,6 +25,6 @@ test("a crash offers a retry, the save as a download, and a way to start fresh w
   // Starting fresh sets the save aside (it can still be downloaded) instead of deleting it.
   fireEvent.click(screen.getByRole("button", { name: /set my save aside/i }));
   expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
-  expect(window.localStorage.getItem(RECOVERY_KEY)).toBe('{"my":"dynasty"}');
+  expect(listRecovered().map((r) => r.raw)).toEqual(['{"my":"dynasty"}']);
   expect(reload).toHaveBeenCalled();
 });

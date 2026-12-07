@@ -253,3 +253,26 @@ describe("players who leave in January free their pay", () => {
     throw new Error("no early entrant found");
   });
 });
+
+describe("flip threats after a withdrawal", () => {
+  const flipFor = (s: GameState, id: string, rival: Rec.Prospect["rival"]) =>
+    ({ id: "t", kind: "flip", week: s.week, deadline: s.week, title: "", body: "", options: [{ id: "match", label: "", detail: "" }, { id: "hold", label: "", detail: "" }], defaultOption: "hold", target: id, rival, amount: 300_000 }) as Ev.Scenario;
+
+  test("matching for a recruit you already withdrew from costs nothing", () => {
+    const s0 = initialState(1);
+    const p = rec(s0).board.find((x) => x.offered)!;
+    const s = reducer(s0, { type: "recruit/withdraw", id: p.id });
+    const world = { ...s, finalWeek: FINAL_WEEK, homeGame: true } as unknown as Ev.World;
+    const { patch } = Ev.resolve(world, flipFor(s, p.id, p.rival), "match", 1);
+    expect(patch.nilBudget ?? s.nilBudget).toBe(s.nilBudget);
+  });
+
+  test("the interest a match wins is given back if you then withdraw", () => {
+    const s = initialState(1);
+    const p = rec(s).board.find((x) => x.offered)!;
+    const world = { ...s, finalWeek: FINAL_WEEK, homeGame: true } as unknown as Ev.World;
+    const { patch } = Ev.resolve(world, flipFor(s, p.id, p.rival), "match", 1);
+    const back = Rec.withdraw(patch.recruiting!, p.id, patch.nilBudget!);
+    expect(back.rec.board.find((x) => x.id === p.id)!.you).toBeLessThanOrEqual(p.you - (p.warmth ?? 5));
+  });
+});

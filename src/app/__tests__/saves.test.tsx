@@ -2,7 +2,8 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { AppShell } from "@/components/AppShell";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { GameProvider, useGame } from "@/components/GameProvider";
-import { initialState, RECOVERY_KEY, STORAGE_KEY, tryLoadState } from "@/lib/game/state";
+import { initialState, STORAGE_KEY, tryLoadState } from "@/lib/game/state";
+import { listRecovered } from "@/lib/recovery";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: vi.fn() }) }));
 
@@ -38,7 +39,7 @@ test("a save that fails to load is kept, not overwritten with a new game", async
   expect(window.localStorage.getItem(STORAGE_KEY)).toBe(damaged);
   // ...and a copy survives even after the player starts something new.
   act(() => seen.ctx!.dispatch({ type: "reset" }));
-  expect(window.localStorage.getItem(RECOVERY_KEY)).toBe(damaged);
+  expect(listRecovered().map((r) => r.raw)).toEqual([damaged]);
 });
 
 test("the title screen says the save couldn't be opened and offers the kept copy", async () => {

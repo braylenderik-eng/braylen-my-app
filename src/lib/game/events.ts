@@ -222,14 +222,17 @@ export function resolve(w: World, s: Scenario, optionId: string, seed: number): 
 
   switch (s.kind) {
     case "flip": {
-      if (!prospect || prospect.status !== "open" || !w.recruiting) return { patch: {}, outcome: "No longer relevant." };
+      // Only matters while your offer is out (you may have withdrawn it since the threat came up).
+      if (!prospect || prospect.status !== "open" || !prospect.offered || !w.recruiting) return { patch: {}, outcome: "No longer relevant." };
       const bump = s.amount ?? 0;
       if (opt.id === "match" && w.nilBudget >= bump) {
         // The money goes into his offer (so he's paid it and a withdrawal refunds it), matching the rival's new number.
         const board = w.recruiting.board.map((p) => {
           if (p.id !== prospect.id) return p;
           const offerAmt = (p.offerAmt ?? p.ask) + bump;
-          return { ...p, offerAmt, rivalOffer: Math.max(p.rivalOffer ?? 0, offerAmt), you: clamp100(p.you + 14) };
+          const you = clamp100(p.you + 14);
+          // The interest a match wins counts as the offer's, so withdrawing gives it back.
+          return { ...p, offerAmt, rivalOffer: Math.max(p.rivalOffer ?? 0, offerAmt), you, warmth: (p.warmth ?? 5) + you - p.you };
         });
         return { patch: { nilBudget: w.nilBudget - bump, recruiting: { ...w.recruiting, board } }, outcome: `Matched. ${prospect.name} is firmly back in the fold.` };
       }

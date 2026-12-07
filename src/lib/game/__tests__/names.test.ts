@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { generatedSkill, rosterFor, uniqueName, type Player } from "../roster";
+import { lastName } from "../sim";
 import { ALL_TEAMS } from "../season";
 import * as Rec from "../recruiting";
 import { initialState, reducer, seasonOver, tryLoadState, type GameState } from "../state";
@@ -58,5 +59,15 @@ describe("no two players on a team share a name (stats are tracked by name)", ()
     const loaded = tryLoadState(JSON.stringify({ ...s, players }))!;
     expect(dupes(loaded.players)).toEqual([]);
     expect(loaded.players[0].name).toBe(s.players[0].name); // the first keeps his name
+  });
+});
+
+describe("name suffixes read naturally", () => {
+  test("a suffixed name never gets a second suffix", () => {
+    expect(uniqueName("Zach Brooks Jr.", new Set(["Zach Brooks Jr."]))).toBe("Zach Brooks II");
+  });
+  test("play-by-play uses the family name, not the suffix", () => {
+    expect(lastName("Zach Brooks Jr.")).toBe("Brooks");
+    expect(lastName("Zach Brooks")).toBe("Brooks");
   });
 });

@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useReducer, type Dispatch, type ReactNode } from "react";
-import { initialState, reducer, RECOVERY_KEY, STORAGE_KEY, tryLoadState, type Action, type GameState } from "@/lib/game/state";
+import { initialState, reducer, STORAGE_KEY, tryLoadState, type Action, type GameState } from "@/lib/game/state";
+import { keepRecovered } from "@/lib/recovery";
 
 interface Ctx {
   state: GameState;
@@ -10,7 +11,7 @@ interface Ctx {
   title: boolean; // the app just opened: show the title screen first
   hasSave: boolean; // a save exists in this browser
   closeTitle: () => void; // continue the current save
-  loadFailed: boolean; // a save was found but couldn't be read; a copy is kept under RECOVERY_KEY
+  loadFailed: boolean; // a save was found but couldn't be read; a copy is kept (see lib/recovery)
 }
 
 const GameContext = createContext<Ctx | null>(null);
@@ -51,13 +52,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const loaded = raw ? tryLoadState(raw) : null;
     // A save we can't read (damaged, or from a newer version) is never overwritten: keep a copy first, and
     // don't count it as a save, so nothing is written until the player starts or restores something.
-    if (raw && !loaded) {
-      try {
-        window.localStorage.setItem(RECOVERY_KEY, raw);
-      } catch {
-        // Nothing more we can do; the original stays in place until the player acts.
-      }
-    }
+    if (raw && !loaded) keepRecovered(raw);
     dispatch({ type: "@@load", state: loaded ?? initialState(), hasSave: !!loaded, failed: !!raw && !loaded });
   }, []);
 
