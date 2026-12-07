@@ -167,7 +167,7 @@ function GamePlan({ state }: { state: GameState }) {
   };
 
   return (
-    <div className="pb-28">
+    <div className="pb-44 md:pb-28">
       <PageHeader
         title="Game plan"
         sub={`Season ${state.season} · ${weekLabel(state.week, state.season)} · ${dateLabel(state.week, state.season)} · ${m.neutral ? "Neutral site" : m.fixture.home === state.team ? "Home game" : "Road game"}`}
@@ -371,27 +371,32 @@ function SimBar({
   onSimToPlayoffs?: () => void;
 }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
-        <TeamBadge id={m.us} size="sm" />
-        <div className="min-w-0 flex-1">
-          <p className="font-display truncate text-sm font-semibold">
-            {m.home || m.neutral ? "vs" : "at"} {TEAMS[m.them].name}
-          </p>
-          <p className="font-display tabular text-xs tracking-wider text-muted">
-            Win <span className="text-accent-hi">{pct(m.winProb)}</span> with this plan ·{" "}
-            {m.odds ? `Playoff odds ${pct(m.odds.win)} with a win, ${pct(m.odds.loss)} with a loss` : "Win or go home"}
-          </p>
+    // On phones it sits just above the tab bar, with the matchup on its own line and the buttons below.
+    <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-bg/95 backdrop-blur md:bottom-0">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap">
+        <div className="flex min-w-0 basis-full items-center gap-3 sm:flex-1 sm:basis-auto">
+          <TeamBadge id={m.us} size="sm" />
+          <div className="min-w-0 flex-1">
+            <p className="font-display truncate text-sm font-semibold">
+              {m.home || m.neutral ? "vs" : "at"} {TEAMS[m.them].name}
+            </p>
+            <p className="font-display tabular text-xs tracking-wider text-muted">
+              Win <span className="text-accent-hi">{pct(m.winProb)}</span> with this plan ·{" "}
+              {m.odds ? `Playoff odds ${pct(m.odds.win)} with a win, ${pct(m.odds.loss)} with a loss` : "Win or go home"}
+            </p>
+          </div>
         </div>
         {onSimToPlayoffs && (
-          <Button variant="outline" onClick={onSimToPlayoffs} disabled={simming} className="hidden px-4 py-3 sm:inline-flex">
-            Sim to playoffs
-          </Button>
+          <span className="hidden sm:contents">
+            <Button variant="outline" onClick={onSimToPlayoffs} disabled={simming} className="px-4 py-3">
+              Sim to playoffs
+            </Button>
+          </span>
         )}
-        <Button variant="outline" onClick={onSim} disabled={simming} className="px-4 py-3">
+        <Button variant="outline" onClick={onSim} disabled={simming} className="flex-1 px-4 py-3 sm:flex-none">
           {simming ? "Simulating…" : "Quick sim"}
         </Button>
-        <Button onClick={onPlayLive} disabled={simming} className="px-5 py-3 text-base sm:px-8">
+        <Button onClick={onPlayLive} disabled={simming} className="flex-1 px-5 py-3 text-base sm:flex-none sm:px-8">
           Play live
         </Button>
       </div>
