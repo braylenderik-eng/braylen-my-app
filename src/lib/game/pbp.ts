@@ -52,6 +52,8 @@ export interface DriveInput {
   /** 4th-down distance the engine already used for a decision, so the feed matches the call. */
   fourth?: number;
   fgDistance: number;
+  /** You went for it on 4th down and made it: 4th & `distance` at your `at` yardline, gaining `gain`. */
+  converted?: { distance: number; at: number; gain: number };
   /** The try after a touchdown. */
   tryAfter?: { two: boolean; made: boolean };
   before: { home: number; away: number };
@@ -155,13 +157,49 @@ export function buildDrive(d: DriveInput): Play[] {
   };
   const pressureSack = d.pressure ? 0.55 : 0.35;
 
+  // A stalled run of downs: sets of downs that move the chains, then three plays that don't, ending at 4th & `want`.
+  const stalled = (total: number, want: number) => {
+    let t = 10 - want;
+    let b = total - t;
+    if (total < 10) {
+      b = 0;
+      t = total;
+    } else if (b < 10) {
+      b = 10;
+      t = total - 10;
+    }
+    return { body: b > 0 ? chains(rng, b, true).sets : [], tail: stall(rng, t, 3) };
+  };
+  const randomWant = () => pick(rng, [1, 2, 3, 4, 5, 6, 7, 8, 10]);
+
   // Lay out the yardage: where the drive starts, the sets of downs, and how it ends.
   const yards = d.yards;
   let start = 25;
   let body: number[][] = [];
   let tail: number[] = [];
   let finalYards = 0;
-  if (result === "TD") {
+  if (d.converted) {
+    // Up to the 4th down you went for, the conversion, then the rest of the drive from the new spot.
+    const { distance, at, gain } = d.converted;
+    const before = stalled(at - 25, distance);
+    const from = at + gain;
+    body = [...before.body, before.tail, [gain]];
+    if (result === "TD") {
+      const left = 100 - from;
+      finalYards = rng() < 0.3 ? int(rng, Math.min(12, left), Math.min(75, left)) : int(rng, 1, Math.min(11, left));
+      const c = chains(rng, left - finalYards, false);
+      body.push(...c.sets);
+      tail = c.rest > 0 ? (rng() < 0.5 ? [c.rest] : stall(rng, c.rest, 2)) : [];
+    } else if (result === "INT" || result === "FUM") {
+      const c = chains(rng, Math.max(0, 25 + yards - from), false);
+      body.push(...c.sets);
+      tail = c.rest > 0 ? stall(rng, c.rest, rng() < 0.5 ? 1 : 2) : [];
+    } else {
+      const after = stalled(Math.max(0, 25 + yards - from), randomWant());
+      body.push(...after.body);
+      tail = after.tail;
+    }
+  } else if (result === "TD") {
     finalYards = rng() < 0.3 ? int(rng, 12, Math.min(75, yards)) : int(rng, 1, Math.min(11, yards));
     start = clamp(100 - yards, 1, 99);
     const c = chains(rng, yards - finalYards, false);
@@ -173,18 +211,9 @@ export function buildDrive(d: DriveInput): Play[] {
     tail = c.rest > 0 ? stall(rng, c.rest, rng() < 0.5 ? 1 : 2) : [];
   } else {
     // A stalled drive: sets of downs, then three plays that don't make it, then 4th down.
-    const want = d.fourth ?? pick(rng, [1, 2, 3, 4, 5, 6, 7, 8, 10]);
-    let t = 10 - want;
-    let b = yards - t;
-    if (yards < 10) {
-      b = 0;
-      t = yards;
-    } else if (b < 10) {
-      b = 10;
-      t = yards - 10;
-    }
-    body = b > 0 ? chains(rng, b, true).sets : [];
-    tail = stall(rng, t, 3);
+    const s = stalled(yards, d.fourth ?? randomWant());
+    body = s.body;
+    tail = s.tail;
   }
 
   // Walk the field.

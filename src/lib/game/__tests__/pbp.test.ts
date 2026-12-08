@@ -97,3 +97,44 @@ describe("play by play", () => {
     expect(statText({ ...p, kind: "incomplete", player: qb }, map)).toBe("2/2, 34 YDS, 1 TD, 0 INT");
   });
 });
+
+describe("going for it on 4th down", () => {
+  const goForIt = (d: Decision): Answer => (d.kind === "fourth" ? { kind: "fourth", choice: "go" } : defaults(d));
+  const yardlineOf = (spot: string) => (spot === "midfield" ? 50 : spot.startsWith("your ") ? Number(spot.split(" ").pop()) : 100 - Number(spot.split(" ").pop()));
+
+  test("a converted 4th down is in the feed, at the call's spot, and the drive carries on from there", () => {
+    let checked = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      const { g, seen } = live(seed, goForIt);
+      const calls = seen.filter((d): d is Extract<Decision, { kind: "fourth" }> => d.kind === "fourth");
+      const converted = (g.calls ?? []).filter((c) => c.choice === "Went for it" && c.outcome.startsWith("Converted"));
+      for (const c of converted) {
+        const call = calls.find((d) => c.label === `4th & ${d.distance} at ${d.spot}`)!;
+        const at = yardlineOf(call.spot);
+        // The drive with that call has a 4th & distance snap at the spot that makes the line, and the next snap is a fresh first down.
+        // (Another drive can fail on 4th down at the same spot, so look for the one that converts.)
+        const made = (p: { down: number; toGo: number; spot: number; yards: number }) => p.down === 4 && p.toGo === call.distance && p.spot === at && p.yards >= call.distance;
+        const drive = g.drives.find((d) => d.pbp?.some(made));
+        expect(drive, `seed ${seed}: no converted 4th & ${call.distance} snap at ${at}`).toBeTruthy();
+        const snaps = drive!.pbp!.filter((p) => p.kind !== "try");
+        const i = snaps.findIndex(made);
+        if (i + 1 < snaps.length) expect(snaps[i + 1]).toMatchObject({ down: 1, spot: at + snaps[i].yards });
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(5);
+  });
+
+  test("every drive's snaps follow on from each other: each spot is the last spot plus its yards", () => {
+    for (let seed = 0; seed < 30; seed++) {
+      const { g } = live(seed, goForIt);
+      for (const d of g.drives) {
+        const snaps = (d.pbp ?? []).filter((p) => p.kind !== "try");
+        for (let i = 1; i < snaps.length; i++) {
+          const prev = snaps[i - 1];
+          expect(snaps[i].spot, `seed ${seed} ${d.text}`).toBe(Math.max(1, Math.min(99, prev.spot + prev.yards)));
+        }
+      }
+    }
+  });
+});

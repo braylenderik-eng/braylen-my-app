@@ -307,6 +307,7 @@ export function* playGame(home: TeamId, away: TeamId, seed: number, opts: SimOpt
     // 4th down: the user decides on stalled drives in range or past their own 45. The distance is
     // drawn for the user's team even in a quick sim, so a live game with default calls plays out identically.
     const fourthSpot = isUser && (result === "FG" || (result === "PUNT" && yardline >= 45));
+    let converted: { distance: number; at: number; gain: number } | undefined;
     const distance = fourthSpot ? pick(rng, [1, 1, 2, 2, 3, 3, 4, 5, 6, 8, 10]) : 0;
     const askable = live && fourthSpot;
     if (askable) {
@@ -323,8 +324,10 @@ export function* playGame(home: TeamId, away: TeamId, seed: number, opts: SimOpt
         const made = rng() < gp;
         plays += 1;
         if (made) {
-          // Keep driving from the new spot.
+          // Keep driving from the new spot (the feed shows the conversion, then the rest of the drive).
+          const at = yardline;
           yardline = Math.min(99, yardline + distance + int(rng, 0, 6));
+          converted = { distance, at, gain: yardline - at };
           const pTDr = clamp(0.28 + 0.007 * (yardline - 50) + 0.01 * edge, 0.15, 0.8);
           const pFGr = yardline >= 55 ? 0.38 : 0.12;
           const rr = rng();
@@ -424,6 +427,7 @@ export function* playGame(home: TeamId, away: TeamId, seed: number, opts: SimOpt
         dsk: skill[other],
         fourth: fourthSpot && (result === "PUNT" || result === "FG" || result === "MISS" || result === "DOWNS") && !suffix ? distance : undefined,
         fgDistance,
+        converted,
         tryAfter,
         before,
         after: { ...score },
