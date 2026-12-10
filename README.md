@@ -321,6 +321,15 @@ The title screen, the footer and the phone More menu have a **Get updates** emai
 - **Download the list as a CSV:** set a long random `WAITLIST_EXPORT_KEY` in Vercel → Settings → Environment Variables (Production), redeploy, then open `/api/waitlist/export?key=<that key>`. Without the key, or with a wrong one, the page is a plain "Not found". Cells a spreadsheet would run as formulas are defused.
 - It reads `KV_REST_API_URL` / `KV_REST_API_TOKEN` (set by the Vercel integration) or `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`. Without them the signup says it can't sign you up right now, and the game works as normal.
 
+## Mobile app
+
+The same game ships as an iPhone app (Android later), wrapped with [Capacitor](https://capacitorjs.com). The app adds a daily heads-up notification, haptics, a phone-friendly save backup, and **Bring a save from the website** (the website's **Move to app** gives a one-time code, which `POST /api/transfer` holds for 24 hours).
+
+- `npm run build:app` builds a static copy of the game into `out/` (no API routes: the app calls https://playportalwars.com for those).
+- `npm run cap:sync` builds it and copies it into the native projects (`android/`, and `ios/` once it's added on the Mac). The Capacitor CLI needs Node 24.
+- Step-by-step setup, store submission and updates: [`docs/app/RUNBOOK.md`](docs/app/RUNBOOK.md). Store copy and privacy answers: [`docs/app/STORE-LISTING.md`](docs/app/STORE-LISTING.md). Privacy policy: `/privacy`.
+- **Move to app** stays hidden on the website until `NEXT_PUBLIC_APP_LIVE=1` is set, so nobody gets a code before the app is in the store.
+
 ## Scripts
 
 | Command             | What it does                        |
@@ -331,6 +340,8 @@ The title screen, the footer and the phone More menu have a **Get updates** emai
 | `npm run lint`      | Lint with ESLint                    |
 | `npm run typecheck` | Type-check with `tsc --noEmit`      |
 | `npm test`          | Run the Vitest test suite once      |
+| `npm run build:app` | Static build of the game for the app |
+| `npm run cap:sync`  | App build, copied into the native projects |
 
 ## Notes
 

@@ -49,7 +49,8 @@ export function navDots(state: GameState): Set<string> {
 export function AppShell({ children }: { children: ReactNode }) {
   const { state, dispatch, hydrated, title, hasSave, closeTitle, loadFailed } = useGame();
   const path = usePathname();
-  const showTitle = hydrated && title && path !== "/new";
+  // The new-dynasty screen and the privacy policy (opened from the store listings) skip the title screen.
+  const showTitle = hydrated && title && path !== "/new" && path !== "/privacy";
   const [confirmReset, setConfirmReset] = useState(false);
   const [backup, setBackup] = useState(false);
   const [updates, setUpdates] = useState(false);
