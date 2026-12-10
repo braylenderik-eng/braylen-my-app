@@ -18,7 +18,8 @@ import { BringSave } from "./BringSave";
 import { useIsNativeApp } from "./useIsNativeApp";
 import { NotifyPrompt } from "./NotifyPrompt";
 import { useGameHaptics } from "./useGameHaptics";
-import { askPermission, notificationsOff, onNoticeTap, reschedule, setNotificationsOff } from "@/lib/notifications";
+import { onNoticeTap } from "@/lib/notifications";
+import { useNotifyToggle } from "./useNotifyToggle";
 
 /** "Move to app" stays hidden on the website until the app is in the App Store. */
 const APP_LIVE = process.env.NEXT_PUBLIC_APP_LIVE === "1";
@@ -79,13 +80,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const [notifyOn, setNotifyOn] = useState(() => !notificationsOff());
-  const toggleNotify = async () => {
-    const on = !notifyOn;
-    setNotifyOn(on);
-    setNotificationsOff(!on);
-    if (on && (await askPermission())) await reschedule(state);
-  };
+  const notify = useNotifyToggle(state);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -166,7 +161,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           state={state} path={path} dots={dots} onNewDynasty={() => setConfirmReset(true)} onBackup={() => setBackup(true)} onUpdates={() => setUpdates(true)}
           onMoveToApp={!native && APP_LIVE && hasSave ? () => setMoveToApp(true) : undefined}
           onBringSave={native ? () => setBringSave(true) : undefined}
-          notify={native ? { on: notifyOn, toggle: toggleNotify } : undefined}
+          notify={native ? notify : undefined}
         />
       )}
 

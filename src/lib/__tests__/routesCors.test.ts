@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 vi.mock("@vercel/functions", () => ({ metric: () => {} }));
 
 import { OPTIONS as transferOptions, POST as transferPost } from "@/app/api/transfer/route";
-import { GET as transferGet } from "@/app/api/transfer/[code]/route";
+import { DELETE as transferClaim, GET as transferGet, OPTIONS as claimOptions } from "@/app/api/transfer/[code]/route";
 import { OPTIONS as eventOptions, POST as eventPost } from "@/app/api/app-event/route";
 import { OPTIONS as waitlistOptions, POST as waitlistPost } from "@/app/api/waitlist/route";
 
@@ -25,10 +25,15 @@ describe("API routes answer the app", () => {
       expect(res.headers.get("access-control-allow-origin")).toBe(APP);
     }
   });
+  test("the app may claim a code with DELETE", async () => {
+    const res = await claimOptions(req("OPTIONS"));
+    expect(res.headers.get("access-control-allow-methods")).toContain("DELETE");
+  });
   test("with no database the routes say unavailable, still with CORS", async () => {
     const responses = [
       await transferPost(req("POST", { save: "{}" })),
       await transferGet(req("GET"), { params: Promise.resolve({ code: "ABCDEF" }) }),
+      await transferClaim(req("DELETE"), { params: Promise.resolve({ code: "ABCDEF" }) }),
       await waitlistPost(req("POST", { email: "a@b.co" })),
     ];
     for (const res of responses) {

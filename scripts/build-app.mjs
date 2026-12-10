@@ -11,6 +11,9 @@ const aside = [
 
 for (const [, hidden] of aside)
   if (existsSync(hidden)) throw new Error(`${hidden} exists: a previous app build didn't finish. Move it back first.`);
+// Ctrl-C (or a kill) reaches `next build` too. Ignore it here so the build fails, execSync throws,
+// and the finally block below still moves the files back.
+for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => {});
 const moved = [];
 try {
   for (const [from, to] of aside) {

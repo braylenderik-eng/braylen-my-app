@@ -81,7 +81,7 @@ export function TabBar({
   onUpdates?: () => void;
   onMoveToApp?: () => void;
   onBringSave?: () => void;
-  notify?: { on: boolean; toggle: () => void }; // app only
+  notify?: { on: boolean; note?: string; toggle: () => void }; // app only
 }) {
   const [more, setMore] = useState(false);
   const off = !!state.offseason;
@@ -182,6 +182,11 @@ export function TabBar({
                   <button onClick={notify.toggle} aria-pressed={notify.on} className="font-display w-full px-3 py-3.5 text-left text-sm tracking-wider text-text">
                     Notifications: {notify.on ? "On" : "Off"}
                   </button>
+                  {notify.note && (
+                    <p role="status" className="px-3 pb-3 text-xs text-muted">
+                      {notify.note}
+                    </p>
+                  )}
                 </li>
               )}
               <li>

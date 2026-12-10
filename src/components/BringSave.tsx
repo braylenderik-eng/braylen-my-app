@@ -27,6 +27,7 @@ export function BringSave({ open, onClose, onRestored }: { open: boolean; onClos
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState<GameState | null>(null);
+  const [claim, setClaim] = useState("");
 
   const close = () => {
     setCode("");
@@ -53,6 +54,7 @@ export function BringSave({ open, onClose, onRestored }: { open: boolean; onClos
       const s = importSave(body.save);
       if (!s) return setError(COPY.broken);
       setPending(s);
+      setClaim(clean);
     } catch {
       setError(COPY.offline);
     } finally {
@@ -63,6 +65,8 @@ export function BringSave({ open, onClose, onRestored }: { open: boolean; onClos
   const replace = () => {
     if (!pending) return;
     dispatch({ type: "save/import", state: pending });
+    // Use up the code only now; if this doesn't reach the server, the code still expires within a day.
+    fetch(apiUrl(`/api/transfer/${claim}`), { method: "DELETE", keepalive: true }).catch(() => {});
     track("save_moved");
     close();
     onRestored?.();

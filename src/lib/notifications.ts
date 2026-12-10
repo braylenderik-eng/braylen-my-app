@@ -93,10 +93,13 @@ export async function reschedule(s: GameState, now: Date = new Date()): Promise<
       sent = markSent(sent, { key: pending.key, level: pending.level } as Notice);
       write(SENT_KEY, JSON.stringify(sent));
     }
-    await LocalNotifications.cancel({ notifications: [{ id: NOTICE_ID }] });
-    write(PENDING_KEY, null);
     const n = pickNotification(s, sent);
-    if (!n) return null;
+    if (!n) {
+      write(PENDING_KEY, null);
+      await LocalNotifications.cancel({ notifications: [{ id: NOTICE_ID }] });
+      return null;
+    }
+    // Scheduling the same id replaces the pending one, so there's never a moment with no reminder.
     const at = sendAt(now);
     await LocalNotifications.schedule({
       notifications: [{ id: NOTICE_ID, title: n.title, body: n.body, schedule: { at, allowWhileIdle: true }, extra: { screen: n.screen, key: n.key, rule: n.rule } }],

@@ -44,12 +44,13 @@ beforeEach(() => {
 afterEach(() => vi.clearAllMocks());
 
 describe("reschedule", () => {
-  test("cancels, then schedules exactly one notification at sendAt(now)", async () => {
+  test("schedules exactly one notification at sendAt(now), replacing the old one in one call", async () => {
     const n = await reschedule(state, NOW);
     expect(n?.rule).toBe("decision:flip");
-    expect(LN.cancel).toHaveBeenCalledWith({ notifications: [{ id: NOTICE_ID }] });
+    // Same id replaces the pending one. No separate cancel: if iOS suspends the app between two
+    // calls after pause, a cancel-then-schedule would leave no reminder at all.
+    expect(LN.cancel).not.toHaveBeenCalled();
     expect(LN.schedule).toHaveBeenCalledTimes(1);
-    expect(LN.cancel.mock.invocationCallOrder[0]).toBeLessThan(LN.schedule.mock.invocationCallOrder[0]);
     const [{ notifications }] = LN.schedule.mock.calls[0] as unknown as [{ notifications: { id: number; title: string; body: string; schedule: { at: Date }; extra: Record<string, string> }[] }];
     expect(notifications).toHaveLength(1);
     expect(notifications[0].id).toBe(NOTICE_ID);
@@ -77,6 +78,7 @@ describe("reschedule", () => {
     const nextDay = new Date(sendAt(NOW).getTime() + 60_000);
     expect(await reschedule(state, nextDay)).toBeNull();
     expect(LN.schedule).not.toHaveBeenCalled();
+    expect(LN.cancel).toHaveBeenCalledWith({ notifications: [{ id: NOTICE_ID }] }); // nothing new: clear the old one
     expect(JSON.parse(window.localStorage.getItem(SENT_KEY)!)).toEqual({ [n!.key]: 0 });
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { CODE_ALPHABET, makeCode, MAX_SAVE_BYTES, normalizeCode, putSave, takeSave, type TransferStore } from "../transfer";
+import { CODE_ALPHABET, makeCode, MAX_SAVE_BYTES, normalizeCode, peekSave, putSave, takeSave, type TransferStore } from "../transfer";
 
 function memoryStore(): TransferStore {
   const saves = new Map<string, string>();
@@ -9,6 +9,9 @@ function memoryStore(): TransferStore {
       if (saves.has(code)) return false;
       saves.set(code, save);
       return true;
+    },
+    async peek(code) {
+      return saves.get(code) ?? null;
     },
     async take(code) {
       const s = saves.get(code) ?? null;
@@ -26,6 +29,17 @@ function memoryStore(): TransferStore {
 const SAVE = JSON.stringify({ version: 12, season: 2, team: "iron" });
 
 describe("save transfer", () => {
+  test("looking at a code leaves it for the claim", async () => {
+    const store = memoryStore();
+    const put = await putSave(store, { save: SAVE }, "1.1.1.1");
+    if (!put.ok) throw new Error("put failed");
+    expect(await peekSave(store, put.code, "2.2.2.2")).toEqual({ ok: true, save: SAVE });
+    expect(await peekSave(store, put.code.toLowerCase(), "2.2.2.2")).toEqual({ ok: true, save: SAVE });
+    expect(await takeSave(store, put.code, "2.2.2.2")).toEqual({ ok: true, save: SAVE });
+    expect(await peekSave(store, put.code, "2.2.2.2")).toEqual({ ok: false, status: "gone" });
+    expect(await peekSave(store, "nope", "3.3.3.3")).toEqual({ ok: false, status: "invalid" });
+  });
+
   test("a code moves the save exactly once", async () => {
     const store = memoryStore();
     const put = await putSave(store, { save: SAVE }, "1.1.1.1");

@@ -9,6 +9,8 @@ const COLLISION_RETRIES = 5;
 export interface TransferStore {
   /** Store the save under a code unless the code is taken; true when stored. */
   put(code: string, save: string, ttl: number): Promise<boolean>;
+  /** Return the save without deleting it; null when missing or expired. */
+  peek(code: string): Promise<string | null>;
   /** Return the save and delete it in one step; null when missing or expired. */
   take(code: string): Promise<string | null>;
   /** Count a try against a key for the next hour; returns the count. */
@@ -52,10 +54,15 @@ export async function putSave(store: TransferStore, body: unknown, ip: string, r
   throw new Error("no free transfer code");
 }
 
-export async function takeSave(store: TransferStore, input: string, ip: string): Promise<TakeResult> {
+async function readSave(store: TransferStore, input: string, ip: string, how: "peek" | "take"): Promise<TakeResult> {
   if (await tooMany(store, ip)) return { ok: false, status: "slow-down" };
   const code = normalizeCode(input);
   if (!code) return { ok: false, status: "invalid" };
-  const save = await store.take(code);
+  const save = await store[how](code);
   return save === null ? { ok: false, status: "gone" } : { ok: true, save };
 }
+
+/** Look at a parked save without using up its code (the app asks before replacing). */
+export const peekSave = (store: TransferStore, input: string, ip: string) => readSave(store, input, ip, "peek");
+/** Claim a parked save: the code is deleted as it's read. */
+export const takeSave = (store: TransferStore, input: string, ip: string) => readSave(store, input, ip, "take");

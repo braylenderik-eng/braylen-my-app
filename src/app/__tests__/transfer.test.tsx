@@ -27,9 +27,9 @@ const reply = (status: number, body: unknown) => Promise.resolve(new Response(JS
 
 /** The transfer API's replies, in order; anonymous counts get a plain 204. */
 const transferReplies: (() => Promise<Response>)[] = [];
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- typed so calls record the init argument
-const fetchMock = vi.fn((url: string, _init?: RequestInit) => {
+const fetchMock = vi.fn((url: string, init?: RequestInit) => {
   if (url.endsWith("/api/app-event")) return Promise.resolve(new Response(null, { status: 204 }));
+  if (init?.method === "DELETE") return Promise.resolve(new Response(null, { status: 204 }));
   const next = transferReplies.shift();
   return next ? next() : Promise.reject(new Error(`unexpected fetch ${url}`));
 });
@@ -94,6 +94,26 @@ test("the app fetches a typed code, confirms, and imports the save", async () =>
   expect(seen.ctx!.state.seed).toBe(theirs.seed);
   const counted = fetchMock.mock.calls.filter(([url]) => url === "https://playportalwars.com/api/app-event").map(([, init]) => JSON.parse(init!.body as string).name);
   expect(counted).toContain("save_moved");
+});
+
+const claims = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "DELETE").map(([url]) => url);
+
+test("the code is only used up when the player taps Replace", async () => {
+  onTransfer(() => reply(200, { save: exportSave(theirs) }));
+  await bring("K7M2QP");
+  expect(claims()).toEqual([]);
+  fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+  await act(async () => {});
+  expect(claims()).toEqual(["https://playportalwars.com/api/transfer/K7M2QP"]);
+});
+
+test("cancelling keeps the code for later", async () => {
+  onTransfer(() => reply(200, { save: exportSave(theirs) }));
+  await bring("K7M2QP");
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  await act(async () => {});
+  expect(claims()).toEqual([]);
+  expect(seen.ctx!.state.seed).toBe(mine.seed);
 });
 
 test("an expired code says so", async () => {

@@ -33,18 +33,18 @@ export function redisStore(r: Redis): WaitlistStore {
   };
 }
 
-/** "Move to app" saves: key transfer:<code>, gone after one read or a day. */
+// Upstash parses JSON on read; hand the save back as the text it was stored as.
+const asText = (v: unknown) => (v === null || v === undefined ? null : typeof v === "string" ? v : JSON.stringify(v));
+
+/** "Move to app" saves: key transfer:<code>, gone once claimed or after a day. */
 export function transferStore(r: Redis): TransferStore {
   return {
     async put(code, save, ttl) {
       // Stored as-is: automatic JSON parsing would hand back an object instead of the save text.
       return (await r.set(`transfer:${code}`, save, { nx: true, ex: ttl })) !== null;
     },
-    async take(code) {
-      const v = await r.getdel<unknown>(`transfer:${code}`);
-      if (v === null || v === undefined) return null;
-      return typeof v === "string" ? v : JSON.stringify(v);
-    },
+    peek: async (code) => asText(await r.get<unknown>(`transfer:${code}`)),
+    take: async (code) => asText(await r.getdel<unknown>(`transfer:${code}`)),
     hit: (key) => hit(r, key),
   };
 }
