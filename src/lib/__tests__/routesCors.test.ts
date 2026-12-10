@@ -5,6 +5,7 @@ vi.mock("@vercel/functions", () => ({ metric: () => {} }));
 
 import { OPTIONS as transferOptions, POST as transferPost } from "@/app/api/transfer/route";
 import { GET as transferGet } from "@/app/api/transfer/[code]/route";
+import { OPTIONS as eventOptions, POST as eventPost } from "@/app/api/app-event/route";
 import { OPTIONS as waitlistOptions, POST as waitlistPost } from "@/app/api/waitlist/route";
 
 const APP = "capacitor://localhost";
@@ -18,7 +19,7 @@ afterEach(() => KEYS.forEach((k) => (saved[k] === undefined ? delete process.env
 
 describe("API routes answer the app", () => {
   test("preflight requests get CORS headers", async () => {
-    for (const handler of [transferOptions, waitlistOptions]) {
+    for (const handler of [transferOptions, waitlistOptions, eventOptions]) {
       const res = await handler(req("OPTIONS"));
       expect(res.status).toBe(204);
       expect(res.headers.get("access-control-allow-origin")).toBe(APP);
@@ -34,5 +35,11 @@ describe("API routes answer the app", () => {
       expect(res.status).toBe(503);
       expect(res.headers.get("access-control-allow-origin")).toBe(APP);
     }
+  });
+  test("a count is accepted only if it's on the allow-list", async () => {
+    const ok = await eventPost(req("POST", { name: "app_open" }));
+    expect(ok.status).toBe(204);
+    expect(ok.headers.get("access-control-allow-origin")).toBe(APP);
+    expect((await eventPost(req("POST", { name: "who_are_you" }))).status).toBe(400);
   });
 });

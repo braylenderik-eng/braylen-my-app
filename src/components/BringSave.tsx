@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { track } from "@/lib/appEvents";
 import { TEAMS } from "@/lib/game/data";
 import { importSave, saveVersion, STATE_VERSION, type GameState } from "@/lib/game/state";
 import { apiUrl } from "@/lib/native";
@@ -62,6 +63,7 @@ export function BringSave({ open, onClose, onRestored }: { open: boolean; onClos
   const replace = () => {
     if (!pending) return;
     dispatch({ type: "save/import", state: pending });
+    track("save_moved");
     close();
     onRestored?.();
   };

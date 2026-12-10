@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useReducer, type Dispatch, type ReactNode } from "react";
 import { initialState, reducer, STORAGE_KEY, tryLoadState, type Action, type GameState } from "@/lib/game/state";
+import { track } from "@/lib/appEvents";
 import { keepRecovered } from "@/lib/recovery";
 
 interface Ctx {
@@ -54,6 +55,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
     // don't count it as a save, so nothing is written until the player starts or restores something.
     if (raw && !loaded) keepRecovered(raw);
     dispatch({ type: "@@load", state: loaded ?? initialState(), hasSave: !!loaded, failed: !!raw && !loaded });
+  }, []);
+
+  // Anonymous count of app opens (the app only; track does nothing on the website).
+  useEffect(() => {
+    track("app_open");
+    const onShow = () => document.visibilityState === "visible" && track("app_open");
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
   }, []);
 
   useEffect(() => {
