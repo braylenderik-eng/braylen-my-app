@@ -61,7 +61,21 @@ const ALL = [
 ];
 
 /** Phone navigation: four main tabs plus a More sheet. In the offseason, the portal takes recruiting's tab. */
-export function TabBar({ state, path, dots, onNewDynasty, onBackup }: { state: GameState; path: string; dots: Set<string>; onNewDynasty: () => void; onBackup: () => void }) {
+export function TabBar({
+  state,
+  path,
+  dots,
+  onNewDynasty,
+  onBackup,
+  onUpdates,
+}: {
+  state: GameState;
+  path: string;
+  dots: Set<string>;
+  onNewDynasty: () => void;
+  onBackup: () => void;
+  onUpdates?: () => void;
+}) {
   const [more, setMore] = useState(false);
   const off = !!state.offseason;
   const tabs = [
@@ -115,6 +129,19 @@ export function TabBar({ state, path, dots, onNewDynasty, onBackup }: { state: G
                   <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="font-display flex w-full px-3 py-3.5 text-sm tracking-wider text-accent-hi">
                     Send feedback
                   </a>
+                </li>
+              )}
+              {onUpdates && (
+                <li>
+                  <button
+                    onClick={() => {
+                      setMore(false);
+                      onUpdates();
+                    }}
+                    className="font-display w-full px-3 py-3.5 text-left text-sm tracking-wider text-accent-hi"
+                  >
+                    Get updates
+                  </button>
                 </li>
               )}
               <li>

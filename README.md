@@ -310,6 +310,14 @@ committee re-ranking, playoff odds, the field and bracket (12 or 24 teams by sea
 dynasty covers weeks 1–12 every season (the quick start's Season 1 covers weeks 11–12); then the playoff rounds. All four are plain TypeScript with no React, and have tests in
 `src/lib/game/__tests__`.
 
+## Get updates (email list)
+
+The title screen, the footer and the phone More menu have a **Get updates** email signup. Playing never needs it.
+
+- Emails go to the Upstash Redis database connected to the Vercel project, in one hash called `waitlist` (email → when it joined). See them in Vercel → Storage → the Upstash database → Data Browser.
+- `POST /api/waitlist` (`src/app/api/waitlist/route.ts`) saves each email once, allows 5 tries per address per hour, and quietly drops bots that fill the hidden field. The rules are in `src/lib/waitlist.ts`.
+- It reads `KV_REST_API_URL` / `KV_REST_API_TOKEN` (set by the Vercel integration) or `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`. Without them the signup says it can't sign you up right now, and the game works as normal.
+
 ## Scripts
 
 | Command             | What it does                        |

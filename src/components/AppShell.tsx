@@ -11,6 +11,7 @@ import { useGame } from "./GameProvider";
 import { CapRoom } from "./CapRoom";
 import { TabBar } from "./TabBar";
 import { SaveBackup } from "./SaveBackup";
+import { GetUpdates } from "./GetUpdates";
 import { FEEDBACK_URL } from "@/lib/site";
 
 const NAV = [
@@ -41,6 +42,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const showTitle = hydrated && title && path !== "/new";
   const [confirmReset, setConfirmReset] = useState(false);
   const [backup, setBackup] = useState(false);
+  const [updates, setUpdates] = useState(false);
   const router = useRouter();
   const dots = navDots(state);
 
@@ -113,6 +115,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 Send feedback
               </a>
             )}
+            <button onClick={() => setUpdates(true)} className="hover:text-text">
+              Get updates
+            </button>
             <button onClick={() => setBackup(true)} className="hover:text-text">
               Save backup
             </button>
@@ -123,8 +128,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </footer>
 
-      {!showTitle && hydrated && <TabBar state={state} path={path} dots={dots} onNewDynasty={() => setConfirmReset(true)} onBackup={() => setBackup(true)} />}
+      {!showTitle && hydrated && <TabBar state={state} path={path} dots={dots} onNewDynasty={() => setConfirmReset(true)} onBackup={() => setBackup(true)} onUpdates={() => setUpdates(true)} />}
 
+      <Dialog open={updates} title="Get updates" onClose={() => setUpdates(false)}>
+        <GetUpdates source="menu" />
+      </Dialog>
       <SaveBackup open={backup} onClose={() => setBackup(false)} onRestored={() => router.push("/")} />
 
       <Dialog open={confirmReset} title="Start a new dynasty?" onClose={() => setConfirmReset(false)}>
@@ -213,6 +221,7 @@ function TitleScreen({
           </Button>
         </div>
       </Dialog>
+      <GetUpdates source="title" className="mx-auto mt-10 max-w-md" />
       <button onClick={onRestore} className="font-display mt-6 text-xs tracking-widest text-muted underline-offset-4 hover:text-text hover:underline">
         Restore a save from a backup file
       </button>
