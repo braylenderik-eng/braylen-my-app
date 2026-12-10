@@ -1,8 +1,11 @@
 "use client";
 
-import { createContext, useContext, useEffect, useReducer, type Dispatch, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useReducer, useRef, type Dispatch, type ReactNode } from "react";
 import { initialState, reducer, STORAGE_KEY, tryLoadState, type Action, type GameState } from "@/lib/game/state";
+import { App } from "@capacitor/app";
 import { track } from "@/lib/appEvents";
+import { isNativeApp } from "@/lib/native";
+import { reschedule } from "@/lib/notifications";
 import { keepRecovered } from "@/lib/recovery";
 
 interface Ctx {
@@ -63,6 +66,34 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const onShow = () => document.visibilityState === "visible" && track("app_open");
     document.addEventListener("visibilitychange", onShow);
     return () => document.removeEventListener("visibilitychange", onShow);
+  }, []);
+
+  // The app's daily reminder: re-picked whenever the week, season or offseason moves on, and again when
+  // the player leaves the app (so it goes out about a day after they last played).
+  const latest = useRef({ state, ready: false });
+  useEffect(() => {
+    latest.current = { state, ready: hydrated && hasSave };
+  });
+  const inOffseason = !!state.offseason;
+  useEffect(() => {
+    if (hydrated && hasSave) void reschedule(latest.current.state);
+  }, [state.week, state.season, inOffseason, hydrated, hasSave]);
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    let handle: { remove: () => Promise<void> } | null = null;
+    let gone = false;
+    App.addListener("pause", () => {
+      if (latest.current.ready) void reschedule(latest.current.state);
+    })
+      .then((h) => {
+        if (gone) void h.remove();
+        else handle = h;
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+      handle?.remove().catch(() => {});
+    };
   }, []);
 
   useEffect(() => {

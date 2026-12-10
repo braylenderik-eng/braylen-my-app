@@ -70,6 +70,7 @@ export function TabBar({
   onUpdates,
   onMoveToApp,
   onBringSave,
+  notify,
 }: {
   state: GameState;
   path: string;
@@ -79,6 +80,7 @@ export function TabBar({
   onUpdates?: () => void;
   onMoveToApp?: () => void;
   onBringSave?: () => void;
+  notify?: { on: boolean; toggle: () => void }; // app only
 }) {
   const [more, setMore] = useState(false);
   const off = !!state.offseason;
@@ -171,6 +173,13 @@ export function TabBar({
                     className="font-display w-full px-3 py-3.5 text-left text-sm tracking-wider text-text"
                   >
                     Bring a save from the website
+                  </button>
+                </li>
+              )}
+              {notify && (
+                <li>
+                  <button onClick={notify.toggle} aria-pressed={notify.on} className="font-display w-full px-3 py-3.5 text-left text-sm tracking-wider text-text">
+                    Notifications: {notify.on ? "On" : "Off"}
                   </button>
                 </li>
               )}

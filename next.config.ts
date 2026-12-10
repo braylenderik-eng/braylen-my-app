@@ -4,7 +4,16 @@ import type { NextConfig } from "next";
 const app = process.env.BUILD_TARGET === "app";
 
 const nextConfig: NextConfig = {
-  ...(app ? { output: "export", images: { unoptimized: true }, trailingSlash: true } : {}),
+  ...(app
+    ? {
+        output: "export",
+        images: { unoptimized: true },
+        trailingSlash: true,
+        // The API routes are moved aside for this build, so files that import them can't type-check here.
+        // The web build and `npm run typecheck` check the same code with everything in place.
+        typescript: { ignoreBuildErrors: true },
+      }
+    : {}),
   // Cache Components turns on Partial Prerendering, which a static export can't use: web only.
   cacheComponents: !app,
   partialPrefetching: !app,

@@ -15,6 +15,8 @@ import { GetUpdates } from "./GetUpdates";
 import { MoveToApp } from "./MoveToApp";
 import { BringSave } from "./BringSave";
 import { useIsNativeApp } from "./useIsNativeApp";
+import { NotifyPrompt } from "./NotifyPrompt";
+import { askPermission, notificationsOff, onNoticeTap, reschedule, setNotificationsOff } from "@/lib/notifications";
 
 /** "Move to app" stays hidden on the website until the app is in the App Store. */
 const APP_LIVE = process.env.NEXT_PUBLIC_APP_LIVE === "1";
@@ -62,6 +64,24 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (path.startsWith("/roster")) dispatch({ type: "guide/seen", step: "roster" });
     if (path.startsWith("/sim")) dispatch({ type: "guide/seen", step: "plan" });
   }, [dispatch, guideOn, path, showTitle]);
+
+  // A tapped notification opens its screen (past the title screen).
+  useEffect(() => {
+    return onNoticeTap((screen) => {
+      closeTitle();
+      router.push(screen);
+    });
+    // Subscribe once; closeTitle and router are stable for the app's lifetime.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [notifyOn, setNotifyOn] = useState(() => !notificationsOff());
+  const toggleNotify = async () => {
+    const on = !notifyOn;
+    setNotifyOn(on);
+    setNotificationsOff(!on);
+    if (on && (await askPermission())) await reschedule(state);
+  };
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -142,6 +162,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           state={state} path={path} dots={dots} onNewDynasty={() => setConfirmReset(true)} onBackup={() => setBackup(true)} onUpdates={() => setUpdates(true)}
           onMoveToApp={!native && APP_LIVE && hasSave ? () => setMoveToApp(true) : undefined}
           onBringSave={native ? () => setBringSave(true) : undefined}
+          notify={native ? { on: notifyOn, toggle: toggleNotify } : undefined}
         />
       )}
 
@@ -149,6 +170,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <GetUpdates source="menu" />
       </Dialog>
       <SaveBackup open={backup} onClose={() => setBackup(false)} onRestored={() => router.push("/")} />
+      {!showTitle && <NotifyPrompt />}
       <MoveToApp open={moveToApp} onClose={() => setMoveToApp(false)} />
       <BringSave open={bringSave} onClose={() => setBringSave(false)} onRestored={() => router.push("/")} />
 
