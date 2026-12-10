@@ -1,0 +1,117 @@
+// Throwaway analysis (not part of the suite): play dynasties and list the notifications the
+// current game could send after each week, using only what's in the save.
+import { test } from "vitest";
+import { FINAL_WEEK, TEAMS, type TeamId } from "../data";
+import { programProfile, type CoachProfile } from "../program";
+import * as Rec from "../recruiting";
+import { ALL_TEAMS } from "../season";
+import { createDynasty, currentUserFixture, reducer, rosterSpots, seasonOver, standingOf, type GameState } from "../state";
+import * as fs from "node:fs";
+
+const COACH = { name: "Bot", almaMater: "Test", offense: "spread", defense: "attacking" } as CoachProfile;
+const nm = (id: TeamId) => TEAMS[id].name;
+const stars = (n: number) => "★".repeat(n);
+
+type Note = { rule: string; text: string };
+
+function notes(s: GameState, prev: GameState): Note[] {
+  const out: Note[] = [];
+  // 1. A decision is waiting (scenarios: visit requests, flips, boosters, discipline, playing time).
+  for (const sc of s.scenarios.open) out.push({ rule: `decision:${sc.kind}`, text: `Decision needed before kickoff: ${sc.title}` });
+  const rec = s.recruiting;
+  if (rec && !rec.signed) {
+    const open = rec.board.filter((p) => p.status === "open");
+    // 2. An offered recruit now leans to his rival.
+    for (const p of open.filter((p) => p.offered && p.stars >= 4)) {
+      const c = Rec.commitChance(p), was = prev.recruiting?.board.find((x) => x.id === p.id);
+      if (c < 0.5 && (!was || Rec.commitChance(was) >= 0.5))
+        out.push({ rule: "recruit:slipping", text: `${stars(p.stars)} ${p.pos} ${p.name} is leaning toward ${nm(p.rival)} (${Math.round(c * 100)}% you). Make your pitch before you sim.` });
+    }
+    // 3. A rival raised its NIL offer this week.
+    const before = new Set(prev.recruiting?.log ?? []);
+    for (const line of rec.log.filter((l) => !before.has(l) && l.includes("raised their offer")))
+      out.push({ rule: "recruit:outbid", text: line + " Match it?" });
+    // 4. A top target hasn't visited and the rival is closing in.
+    for (const p of open.filter((p) => p.stars >= 4 && !p.visited && p.them >= p.you - 10 && rec.points >= Rec.VISIT_COST).slice(0, 1))
+      out.push({ rule: "recruit:visit", text: `${stars(p.stars)} ${p.pos} ${p.name} hasn't taken his official visit to you yet, and ${nm(p.rival)} is closing in (${p.them} to your ${p.you}).` });
+    // 5. Signing Day is next week.
+    if (rec.week === rec.weeks) {
+      const undecided = open.filter((p) => p.offered && Rec.commitChance(p) < 0.7).length;
+      out.push({ rule: "recruit:signingDay", text: `Signing Day is this week. ${undecided} of your offers could still go either way.` });
+    }
+  }
+  // 6. Rivalry game next.
+  const f = currentUserFixture(s);
+  if (f && s.week <= FINAL_WEEK) {
+    const opp = f.home === s.team ? f.away : f.home;
+    const r = s.rivalries.find((x) => (x.a === s.team && x.b === opp) || (x.b === s.team && x.a === opp));
+    if (r) out.push({ rule: "game:rivalry", text: `Rivalry week: ${nm(opp)} for the ${r.trophy}. ${r.holder === s.team ? "Keep it home." : "Bring it back."}` });
+  }
+  if (f && s.week > FINAL_WEEK) out.push({ rule: "game:playoff", text: `Playoff game this week vs ${nm(f.home === s.team ? f.away : f.home)}. Set your game plan.` });
+  // 7. A starter got hurt in the last game.
+  for (const [id, inj] of Object.entries(s.injuries)) {
+    if (prev.injuries[id]) continue;
+    const p = s.players.find((x) => x.id === id);
+    if (p && s.depth[p.pos]?.[0] === id) out.push({ rule: "injury:starter", text: `${p.pos} ${p.name} is ${inj.status} (${inj.desc}). Check your depth chart.` });
+  }
+  // 8. Hot seat.
+  if (s.career && s.career.security < 25 && (prev.career?.security ?? 100) >= 25) out.push({ rule: "career:hotSeat", text: `Boosters are getting restless. Job security: ${s.career.security}.` });
+  return out;
+}
+
+function offseasonNotes(s: GameState): Note[] {
+  const out: Note[] = [];
+  if (s.career?.status === "fired") out.push({ rule: "career:fired", text: `You've been fired. ${s.career.offers.length} programs want to talk.` });
+  else if (s.career?.offers.length) out.push({ rule: "career:offer", text: `${nm(s.career.offers[0].team)} wants to hire you. ${s.career.offers[0].reason}` });
+  const off = s.offseason;
+  if (off) {
+    const best = [...off.pool].sort((a, b) => b.ovr - a.ovr)[0];
+    if (best) out.push({ rule: "portal:open", text: `The transfer portal is open: ${off.pool.length} players, led by ${best.pos} ${best.name} (${best.ovr} OVR, from ${nm(best.from)}).` });
+    const leaving = off.departures.filter((d) => d.call === null).length;
+    if (leaving) out.push({ rule: "portal:departures", text: `${leaving} of your players want out. Keep or release them before the window closes.` });
+    if (off.declarations?.length) out.push({ rule: "draft:declare", text: `${off.declarations.length} juniors are thinking about the NFL Draft. Talk to them.` });
+  }
+  return out;
+}
+
+test("notification scenarios", () => {
+  const lines: string[] = [];
+  const count: Record<string, number> = {};
+  let weeks = 0, weeksWithNote = 0;
+  const runs: [string, number, boolean][] = [["Rebuild", 3, true], ["Contender", 11, false], ["Blue blood", 5, true], ["Rising", 21, false]];
+  for (const [tier, seed, active] of runs) {
+    const team = ALL_TEAMS.find((id) => id !== "stallions" && programProfile(id).tier === tier)!;
+    let s = createDynasty(COACH, team, seed);
+    lines.push(`\n## ${nm(team)} (${tier}, seed ${seed}, ${active ? "active recruiter" : "casual player"})`);
+    for (let season = 1; season <= 2; season++) {
+      lines.push(`\n### Season ${season}`);
+      while (!seasonOver(s)) {
+        if (active && s.recruiting && !s.recruiting.signed) {
+          // A middling player: offer two, pitch a little, no visits.
+          for (const p of s.recruiting.board.filter((x) => x.status === "open" && !x.offered).slice(0, 2)) if (Rec.openSpotsNextYear(s.players, s.recruiting) > 0) s = reducer(s, { type: "recruit/offer", id: p.id });
+          for (const p of s.recruiting!.board.filter((x) => x.offered && x.status === "open").slice(0, 2)) s = reducer(s, { type: "recruit/pitch", id: p.id });
+        }
+        // Answer open scenarios with the default so the run keeps moving.
+        for (const sc of s.scenarios.open) s = reducer(s, { type: "scenario/choose", id: sc.id, option: sc.defaultOption });
+        const prev = s;
+        s = reducer(s, { type: "sim/week" });
+        if (seasonOver(s)) break;
+        const ns = notes(s, prev);
+        weeks++;
+        if (ns.length) weeksWithNote++;
+        for (const n of ns) count[n.rule] = (count[n.rule] ?? 0) + 1;
+        lines.push(`- After week ${prev.week} (${standingOf(s, s.team)!.wins}-${standingOf(s, s.team)!.losses}): ${ns.length ? ns.map((n) => `[${n.rule}] ${n.text}`).join(" | ") : "(nothing)"}`);
+      }
+      s = reducer(s, { type: "offseason/start" });
+      const os = offseasonNotes(s);
+      for (const n of os) count[n.rule] = (count[n.rule] ?? 0) + 1;
+      lines.push(`- Offseason: ${os.map((n) => `[${n.rule}] ${n.text}`).join(" | ") || "(nothing)"}`);
+      if (s.career?.status === "fired" && s.career.offers.length) s = reducer(s, { type: "career/accept", team: s.career.offers[0].team });
+      for (const t of [...(s.offseason?.pool ?? [])].sort((a, b) => b.ovr - a.ovr).slice(0, 2)) if (rosterSpots(s) > 0) s = reducer(s, { type: "offseason/bid", id: t.id });
+      s = reducer(s, { type: "offseason/closePortal" });
+      s = reducer(s, { type: "offseason/begin" });
+    }
+  }
+  const summary = [`Weeks simulated: ${weeks}; weeks with at least one notification: ${weeksWithNote}`, ...Object.entries(count).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${v}`)];
+  fs.writeFileSync("/tmp/claude-0/s/828476404862/scratchpad/notify-scenarios.md", summary.join("\n") + "\n" + lines.join("\n") + "\n");
+}, 120_000);
