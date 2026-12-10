@@ -68,6 +68,8 @@ export function TabBar({
   onNewDynasty,
   onBackup,
   onUpdates,
+  onMoveToApp,
+  onBringSave,
 }: {
   state: GameState;
   path: string;
@@ -75,6 +77,8 @@ export function TabBar({
   onNewDynasty: () => void;
   onBackup: () => void;
   onUpdates?: () => void;
+  onMoveToApp?: () => void;
+  onBringSave?: () => void;
 }) {
   const [more, setMore] = useState(false);
   const off = !!state.offseason;
@@ -141,6 +145,32 @@ export function TabBar({
                     className="font-display w-full px-3 py-3.5 text-left text-sm tracking-wider text-accent-hi"
                   >
                     Get updates
+                  </button>
+                </li>
+              )}
+              {onMoveToApp && (
+                <li>
+                  <button
+                    onClick={() => {
+                      setMore(false);
+                      onMoveToApp();
+                    }}
+                    className="font-display w-full px-3 py-3.5 text-left text-sm tracking-wider text-text"
+                  >
+                    Move to app
+                  </button>
+                </li>
+              )}
+              {onBringSave && (
+                <li>
+                  <button
+                    onClick={() => {
+                      setMore(false);
+                      onBringSave();
+                    }}
+                    className="font-display w-full px-3 py-3.5 text-left text-sm tracking-wider text-text"
+                  >
+                    Bring a save from the website
                   </button>
                 </li>
               )}

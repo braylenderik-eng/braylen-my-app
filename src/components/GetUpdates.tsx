@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { apiUrl } from "@/lib/native";
 import { Button, cx } from "./ui";
 
 type Phase = "idle" | "sending" | "joined" | "already";
@@ -23,7 +24,7 @@ export function GetUpdates({ source, className }: { source: string; className?: 
     setPhase("sending");
     setError(null);
     try {
-      const res = await fetch("/api/waitlist", {
+      const res = await fetch(apiUrl("/api/waitlist"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, website, source }),

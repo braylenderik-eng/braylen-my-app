@@ -1565,6 +1565,17 @@ export function exportSave(s: GameState, exported = new Date()): string {
   return JSON.stringify({ app: SAVE_APP, exported: exported.toISOString(), save: s });
 }
 
+/** The version a raw save or backup file was written by, or null if it can't be read. */
+export function saveVersion(raw: string): number | null {
+  try {
+    const file = JSON.parse(raw);
+    const v = (file?.app === SAVE_APP ? file.save : file)?.version;
+    return typeof v === "number" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Read a backup file. Older saves are migrated like any other; anything that isn't a Portal Wars save
  * (or is damaged) returns null rather than a fresh game, so it can never silently replace a dynasty.
