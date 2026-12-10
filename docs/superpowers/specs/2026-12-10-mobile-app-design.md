@@ -1,6 +1,6 @@
 # Portal Wars mobile app — design
 
-Date: 2026-12-10. Status: draft for review.
+Date: 2026-12-10. Status: ready for the owner's approval.
 
 ## Intent
 
@@ -23,6 +23,8 @@ their next sim. They are not live events.
 - The game ships inside the app and plays fully offline. Saves stay on the device, as they do on the web.
 - Local notifications (scheduled on the phone, no server) chosen from the save. At most one a day.
   Tapping one opens the screen it's about.
+- **Players can move their website dynasty into the app** (owner, 2026-12-10). See "Moving a save".
+- **Anonymous counts** show whether notifications bring people back (owner, 2026-12-10). See "Counting".
 - Passes Apple review. Guideline 4.2 rejects apps that are a website in a wrapper, so the app must feel
   native: bundled and offline, native notifications, haptics, no browser chrome.
 
@@ -32,6 +34,7 @@ their next sim. They are not live events.
   It may become an optional mode later if notifications prove they bring people back.
 - Accounts, cloud saves, saves synced between devices, server-sent push.
 - Charging money: no in-app purchases or ads in this version.
+- A launch date. There's no deadline; quality over speed (owner, 2026-12-10).
 - A native UI rewrite (React Native or Swift).
 - Web push notifications for the website.
 
@@ -146,6 +149,35 @@ Starter injuries are not notifications. They are shown in the app instead.
 - **Fix found along the way.** Trophy names already start with "The", so the copy must not add another
   ("for the The River Anvil").
 
+## Moving a save (website → app)
+
+- On the website, the More sheet gets **"Move to app."** It uploads the current save to
+  `POST /api/transfer` on playportalwars.com, which stores it in the existing Upstash Redis under a
+  random 6-character code (no look-alike characters such as 0/O or 1/I) for 24 hours, and shows the code.
+- In the app, the title screen and the More sheet get **"Bring a save from the website."** You type the
+  code, and the app calls `GET /api/transfer/<code>`. The save is validated the same way a backup restore
+  is (`importSave`), including version upgrades. You confirm before it replaces the dynasty in the app.
+  Each code works once and is deleted after use.
+- Rate-limit both endpoints the same way the waitlist is (per IP per hour). Saves are game data only, with
+  no personal information.
+- **Backup and restore inside the app.** The website's file download doesn't work in the iOS web view. In
+  the app, "Save backup" goes through the share sheet (the Filesystem and Share plugins), and restore
+  uses the system file picker.
+
+## Counting (anonymous)
+
+- The app sends tiny events to `POST /api/app-event` on playportalwars.com:
+  - `app_open`;
+  - `notification_scheduled` and `notification_tapped`, each with the rule name (for example
+    `recruit:slipping`);
+  - `save_moved`.
+- No device ID, no email, nothing tied to a person. The route turns each event into a Vercel custom
+  metric (`metric()` from `@vercel/functions`, as the waitlist already does), so the owner reads tap rate
+  by rule in Vercel Observability.
+- If the phone is offline, events are dropped. No queue.
+- **Store privacy labels:** "Usage data, used for analytics, not linked to you, not used for tracking."
+  The privacy page says the same.
+
 ## App shell
 
 - **Name and icon.** "Portal Wars", with the existing PW icon (`src/app/icon.png` style, at store
@@ -171,6 +203,10 @@ Starter injuries are not notifications. They are shown in the app instead.
   is "Portal Wars: College GM".
 - **Who builds.** Development happens in this repo. iOS builds, signing and uploads run on the owner's
   Mac in Xcode, from a written step-by-step runbook. No cloud CI in this version.
+- **iPhone first** (owner, 2026-12-10). The iOS app releases as soon as Apple approves it. Android
+  follows after Google's test period; the owner is happy to wait.
+- **Seller name.** The Apple account is an individual account in the owner's legal name, which shows as
+  the seller. The owner is fine with this for now.
 - **Google Play's closed-test rule.** New individual Play accounts must run a closed test with at least
   12 testers for 14 days before going to production. Start that test as soon as the Android build
   works, so the 14 days run alongside iOS review.
@@ -185,6 +221,7 @@ Starter injuries are not notifications. They are shown in the app instead.
   - `@capacitor/app` (background and resume events)
 - How the app build differs from the web build, for example a separate build script with
   `output: "export"` that leaves out `src/app/api`.
+- Checking that a large late-game save fits Upstash's request size limit (compress it if needed).
 - Whether to mirror the save into Capacitor Preferences as a backup against web-view storage being
   cleared. Recommended.
 - Where the notification rules live. Recommended: a pure, tested module `src/lib/game/notify.ts`,
@@ -195,4 +232,6 @@ Starter injuries are not notifications. They are shown in the app instead.
   2. Notification rules (tested).
   3. Scheduling and deep links.
   4. Polish: haptics, splash screen, settings toggle.
-  5. Store assets, privacy page, then TestFlight and Play internal testing.
+  5. Move-to-app transfer, in-app backup, anonymous counts.
+  6. Store assets and the privacy page, then TestFlight → App Store. Start the Play closed test
+     (12 testers, 14 days) → Play production.
