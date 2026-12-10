@@ -1,5 +1,6 @@
 "use client";
 
+import { externalLinkClick } from "@/lib/native";
 import Link from "next/link";
 import { useState } from "react";
 import { guideProgress, GUIDE_STEPS, type GuideStepId } from "@/lib/game/guide";
@@ -64,7 +65,7 @@ export function GuideCard({ state }: { state: GameState }) {
             : "Each step checks itself off when you do it."}
         </p>
         {g.complete && FEEDBACK_URL && (
-          <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="font-display shrink-0 text-xs tracking-widest text-accent-hi hover:text-text">
+          <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" onClick={(e) => externalLinkClick(e, FEEDBACK_URL)} className="font-display shrink-0 text-xs tracking-widest text-accent-hi hover:text-text">
             Tell us what you think
           </a>
         )}

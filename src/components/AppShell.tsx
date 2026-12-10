@@ -1,5 +1,6 @@
 "use client";
 
+import { externalLinkClick } from "@/lib/native";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -16,6 +17,7 @@ import { MoveToApp } from "./MoveToApp";
 import { BringSave } from "./BringSave";
 import { useIsNativeApp } from "./useIsNativeApp";
 import { NotifyPrompt } from "./NotifyPrompt";
+import { useGameHaptics } from "./useGameHaptics";
 import { askPermission, notificationsOff, onNoticeTap, reschedule, setNotificationsOff } from "@/lib/notifications";
 
 /** "Move to app" stays hidden on the website until the app is in the App Store. */
@@ -54,6 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [moveToApp, setMoveToApp] = useState(false);
   const [bringSave, setBringSave] = useState(false);
   const native = useIsNativeApp();
+  useGameHaptics(state, hydrated && hasSave);
   const router = useRouter();
   const dots = navDots(state);
 
@@ -140,7 +143,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span>Free to play · all teams and players are fictional</span>
           <span className="hidden gap-4 whitespace-nowrap md:flex">
             {FEEDBACK_URL && (
-              <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="text-accent-hi hover:text-text">
+              <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" onClick={(e) => externalLinkClick(e, FEEDBACK_URL)} className="text-accent-hi hover:text-text">
                 Send feedback
               </a>
             )}

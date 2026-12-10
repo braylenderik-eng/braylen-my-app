@@ -1,5 +1,6 @@
 "use client";
 
+import { haptic } from "@/lib/native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TEAMS, type TeamId } from "@/lib/game/data";
 import {
@@ -62,14 +63,20 @@ export function LiveGame({ state, m, onExit }: { state: GameState; m: MatchupInf
   const driveCount = useRef(0);
 
   /** Running stat lines are computed as items are shown, in order. */
-  const reveal = useCallback((items: Item[]) => {
-    const out = items.map((it) => {
-      if (it.kind !== "play") return it;
-      tally(tallies.current, it.play);
-      return { ...it, stat: statText(it.play, tallies.current) };
-    });
-    setShown((s) => [...s, ...out]);
-  }, []);
+  const team = state.team;
+  const reveal = useCallback(
+    (items: Item[]) => {
+      const out = items.map((it) => {
+        if (it.kind !== "play") return it;
+        tally(tallies.current, it.play);
+        return { ...it, stat: statText(it.play, tallies.current) };
+      });
+      setShown((s) => [...s, ...out]);
+      // A light buzz in the app when you score a touchdown.
+      if (items.some((it) => it.kind === "play" && it.play.kind === "td" && it.play.team === team)) haptic("light");
+    },
+    [team],
+  );
 
   /** Advance the engine by one event (or, while skipping, until something stops us), feeding it an answer if we're resolving a call. */
   const advance = useCallback(

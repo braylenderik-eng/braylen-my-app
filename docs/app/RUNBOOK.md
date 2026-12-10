@@ -53,7 +53,16 @@ You need **Node 24 or newer** (Capacitor's command-line tool requires it). Check
 3. Xcode opens. Pick an iPhone simulator at the top (for example "iPhone 17"), then press
    the ▶ Run button. The game should open full screen.
 
-4. Commit the new `ios/` folder so it's saved:
+4. Check these on the simulator (and on your own iPhone if you plug it in and pick it at the top of Xcode):
+   - The splash shows the PW logo on dark blue, then the title screen.
+   - The status bar (time, battery) is light text on the dark header.
+   - Pinch doesn't zoom the page.
+   - Sim a week: after the first one, a "Notifications" card asks to turn them on. Tap **Turn on** and allow.
+   - More → **Save backup** → **Download backup** opens the share sheet with a `.json` file.
+   - More → **Notifications: On** switches to Off and back.
+   - On a real iPhone, a win buzzes. (The simulator has no buzz.)
+
+5. Commit the new `ios/` folder so it's saved:
 
    ```bash
    git add ios && git commit -m "Add iOS project"
@@ -62,6 +71,21 @@ You need **Node 24 or newer** (Capacitor's command-line tool requires it). Check
    ```bash
    git push
    ```
+
+## App icon and splash
+
+The icon and splash are drawn from `resources/art.html`. To change them, edit that file, then:
+
+```bash
+node scripts/app-art.mjs
+```
+
+```bash
+npx @capacitor/assets generate --iconBackgroundColor '#0b101c' --iconBackgroundColorDark '#0b101c' --splashBackgroundColor '#0b101c' --splashBackgroundColorDark '#0b101c'
+```
+
+(The first needs Playwright: `npm i -g playwright`.) The Android sizes are already generated; on the Mac, run the second
+command once after `npx cap add ios` so the iPhone gets them too.
 
 ## Every time the game changes
 

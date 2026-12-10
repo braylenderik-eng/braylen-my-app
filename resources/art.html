@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Source for the app icon and splash: `node scripts/app-art.mjs` renders icon.png (1024) and splash.png (2732). -->
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--s:1024px;--logo:1}
+html,body{margin:0;width:var(--s);height:var(--s);overflow:hidden}
+body{background:#0b101c;display:flex;align-items:center;justify-content:center}
+body.bare{background:transparent}
+body.icon{background:radial-gradient(circle at 74% 14%, rgba(229,32,58,.42), rgba(229,32,58,0) 46%), #0b101c}
+.logo{display:flex;flex-direction:column;align-items:center;transform:scale(var(--logo))}
+.pw{font-family:Oswald;font-weight:700;font-size:600px;line-height:.82;letter-spacing:-.01em;margin-top:-30px}
+.p{color:#e5203a}.w{color:#eef1f8}
+svg{margin-top:56px}
+</style></head><body>
+<div class="logo">
+<div class="pw"><span class="p">P</span><span class="w">W</span></div>
+<svg width="440" height="60" viewBox="0 0 440 60">
+ <rect x="0" y="22" width="440" height="16" rx="8" fill="#f2b33d"/>
+ <g fill="#f2b33d"><rect x="110" y="2" width="20" height="56" rx="10"/><rect x="170" y="2" width="20" height="56" rx="10"/><rect x="230" y="2" width="20" height="56" rx="10"/><rect x="290" y="2" width="20" height="56" rx="10"/></g>
+</svg></div>
+</body></html>

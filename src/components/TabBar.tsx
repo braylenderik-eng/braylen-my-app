@@ -1,5 +1,6 @@
 "use client";
 
+import { externalLinkClick } from "@/lib/native";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import type { GameState } from "@/lib/game/state";
@@ -132,7 +133,7 @@ export function TabBar({
               ))}
               {FEEDBACK_URL && (
                 <li>
-                  <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="font-display flex w-full px-3 py-3.5 text-sm tracking-wider text-accent-hi">
+                  <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" onClick={(e) => externalLinkClick(e, FEEDBACK_URL)} className="font-display flex w-full px-3 py-3.5 text-sm tracking-wider text-accent-hi">
                     Send feedback
                   </a>
                 </li>
