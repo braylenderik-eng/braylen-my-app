@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Native app projects (Capacitor copies the built game into them).
+    "android/**",
+    "ios/**",
   ]),
 ]);
 
