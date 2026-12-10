@@ -7,7 +7,7 @@ import "./globals.css";
 const body = Inter({ variable: "--font-body", subsets: ["latin"] });
 const display = Oswald({ variable: "--font-display", subsets: ["latin"] });
 
-const SITE = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://portal-wars-wip.vercel.app";
+const SITE = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://playportalwars.com";
 const DESCRIPTION = "Free college football GM game. Recruit through Signing Day, win NIL bidding wars, work the transfer portal and call the plays live. Plays in your browser.";
 
 export const metadata: Metadata = {

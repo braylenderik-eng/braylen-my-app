@@ -5,6 +5,8 @@ A college football GM game prototype. You run a program of your choice as a mult
 clock management) or quick-sim them, handle in-season situations, recruit during the season, work the January transfer
 window, and chase a title. All teams and players are fictional.
 
+Play it at **https://playportalwars.com** (the old portal-wars-wip.vercel.app address still works).
+
 ### Starting a dynasty
 
 The app always opens on a title screen: **New dynasty**, **Continue** your save (if you have one), or **Quick start**.
