@@ -316,6 +316,7 @@ The title screen, the footer and the phone More menu have a **Get updates** emai
 
 - Emails go to the Upstash Redis database connected to the Vercel project, in one hash called `waitlist` (email → when it joined). See them in Vercel → Storage → the Upstash database → Data Browser.
 - `POST /api/waitlist` (`src/app/api/waitlist/route.ts`) saves each email once, allows 5 tries per address per hour, and quietly drops bots that fill the hidden field. The rules are in `src/lib/waitlist.ts`.
+- **Download the list as a CSV:** set a long random `WAITLIST_EXPORT_KEY` in Vercel → Settings → Environment Variables (Production), redeploy, then open `/api/waitlist/export?key=<that key>`. Without the key, or with a wrong one, the page is a plain "Not found". Cells a spreadsheet would run as formulas are defused.
 - It reads `KV_REST_API_URL` / `KV_REST_API_TOKEN` (set by the Vercel integration) or `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`. Without them the signup says it can't sign you up right now, and the game works as normal.
 
 ## Scripts

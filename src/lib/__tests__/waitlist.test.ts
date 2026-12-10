@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { joinWaitlist, normalizeEmail, type WaitlistStore } from "../waitlist";
+import { canExport, joinWaitlist, normalizeEmail, waitlistCsv, type WaitlistStore } from "../waitlist";
 
 /** An in-memory stand-in for the Redis calls the waitlist makes. */
 function memoryStore() {
@@ -60,5 +60,25 @@ describe("joinWaitlist", () => {
     // Someone else isn't affected.
     expect((await joinWaitlist(store, { email: "other@example.com" }, "8.8.8.8", now)).ok).toBe(true);
     expect(emails.size).toBe(6);
+  });
+});
+
+describe("exporting the list", () => {
+  test("a CSV with a header, oldest signup first", () => {
+    const csv = waitlistCsv({ "b@example.com": "2026-12-10T05:00:00.000Z", "a@example.com": "2026-12-09T01:00:00.000Z" });
+    expect(csv).toBe("email,joined\na@example.com,2026-12-09T01:00:00.000Z\nb@example.com,2026-12-10T05:00:00.000Z\n");
+    expect(waitlistCsv({})).toBe("email,joined\n");
+  });
+
+  test("a value a spreadsheet would run as a formula is defused, and commas are quoted", () => {
+    expect(waitlistCsv({ "=cmd@example.com": "x,y" })).toBe("email,joined\n'=cmd@example.com,\"x,y\"\n");
+  });
+
+  test("only the right key opens it, and nothing does until a key is set", () => {
+    expect(canExport("s3cret-key-1234", "s3cret-key-1234")).toBe(true);
+    expect(canExport("wrong", "s3cret-key-1234")).toBe(false);
+    expect(canExport(null, "s3cret-key-1234")).toBe(false);
+    expect(canExport("", "")).toBe(false);
+    expect(canExport("anything", undefined)).toBe(false);
   });
 });
