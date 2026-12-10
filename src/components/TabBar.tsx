@@ -1,5 +1,6 @@
 "use client";
 
+import { externalLinkClick } from "@/lib/native";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import type { GameState } from "@/lib/game/state";
@@ -68,6 +69,9 @@ export function TabBar({
   onNewDynasty,
   onBackup,
   onUpdates,
+  onMoveToApp,
+  onBringSave,
+  notify,
 }: {
   state: GameState;
   path: string;
@@ -75,6 +79,9 @@ export function TabBar({
   onNewDynasty: () => void;
   onBackup: () => void;
   onUpdates?: () => void;
+  onMoveToApp?: () => void;
+  onBringSave?: () => void;
+  notify?: { on: boolean; note?: string; toggle: () => void }; // app only
 }) {
   const [more, setMore] = useState(false);
   const off = !!state.offseason;
@@ -126,7 +133,7 @@ export function TabBar({
               ))}
               {FEEDBACK_URL && (
                 <li>
-                  <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="font-display flex w-full px-3 py-3.5 text-sm tracking-wider text-accent-hi">
+                  <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" onClick={(e) => externalLinkClick(e, FEEDBACK_URL)} className="font-display flex w-full px-3 py-3.5 text-sm tracking-wider text-accent-hi">
                     Send feedback
                   </a>
                 </li>
@@ -142,6 +149,44 @@ export function TabBar({
                   >
                     Get updates
                   </button>
+                </li>
+              )}
+              {onMoveToApp && (
+                <li>
+                  <button
+                    onClick={() => {
+                      setMore(false);
+                      onMoveToApp();
+                    }}
+                    className="font-display w-full px-3 py-3.5 text-left text-sm tracking-wider text-text"
+                  >
+                    Move to app
+                  </button>
+                </li>
+              )}
+              {onBringSave && (
+                <li>
+                  <button
+                    onClick={() => {
+                      setMore(false);
+                      onBringSave();
+                    }}
+                    className="font-display w-full px-3 py-3.5 text-left text-sm tracking-wider text-text"
+                  >
+                    Bring a save from the website
+                  </button>
+                </li>
+              )}
+              {notify && (
+                <li>
+                  <button onClick={notify.toggle} aria-pressed={notify.on} className="font-display w-full px-3 py-3.5 text-left text-sm tracking-wider text-text">
+                    Notifications: {notify.on ? "On" : "Off"}
+                  </button>
+                  {notify.note && (
+                    <p role="status" className="px-3 pb-3 text-xs text-muted">
+                      {notify.note}
+                    </p>
+                  )}
                 </li>
               )}
               <li>

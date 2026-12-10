@@ -1,5 +1,6 @@
 "use client";
 
+import { externalLinkClick } from "@/lib/native";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -12,6 +13,16 @@ import { CapRoom } from "./CapRoom";
 import { TabBar } from "./TabBar";
 import { SaveBackup } from "./SaveBackup";
 import { GetUpdates } from "./GetUpdates";
+import { MoveToApp } from "./MoveToApp";
+import { BringSave } from "./BringSave";
+import { useIsNativeApp } from "./useIsNativeApp";
+import { NotifyPrompt } from "./NotifyPrompt";
+import { useGameHaptics } from "./useGameHaptics";
+import { onNoticeTap } from "@/lib/notifications";
+import { useNotifyToggle } from "./useNotifyToggle";
+
+/** "Move to app" stays hidden on the website until the app is in the App Store. */
+const APP_LIVE = process.env.NEXT_PUBLIC_APP_LIVE === "1";
 import { FEEDBACK_URL } from "@/lib/site";
 
 const NAV = [
@@ -39,10 +50,15 @@ export function navDots(state: GameState): Set<string> {
 export function AppShell({ children }: { children: ReactNode }) {
   const { state, dispatch, hydrated, title, hasSave, closeTitle, loadFailed } = useGame();
   const path = usePathname();
-  const showTitle = hydrated && title && path !== "/new";
+  // The new-dynasty screen and the privacy policy (opened from the store listings) skip the title screen.
+  const showTitle = hydrated && title && path !== "/new" && path !== "/privacy";
   const [confirmReset, setConfirmReset] = useState(false);
   const [backup, setBackup] = useState(false);
   const [updates, setUpdates] = useState(false);
+  const [moveToApp, setMoveToApp] = useState(false);
+  const [bringSave, setBringSave] = useState(false);
+  const native = useIsNativeApp();
+  useGameHaptics(state, hydrated && hasSave);
   const router = useRouter();
   const dots = navDots(state);
 
@@ -53,6 +69,18 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (path.startsWith("/roster")) dispatch({ type: "guide/seen", step: "roster" });
     if (path.startsWith("/sim")) dispatch({ type: "guide/seen", step: "plan" });
   }, [dispatch, guideOn, path, showTitle]);
+
+  // A tapped notification opens its screen (past the title screen).
+  useEffect(() => {
+    return onNoticeTap((screen) => {
+      closeTitle();
+      router.push(screen);
+    });
+    // Subscribe once; closeTitle and router are stable for the app's lifetime.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const notify = useNotifyToggle(state);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -102,7 +130,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
         {/* Always render the page (Next validates every segment); hide it until the save has loaded. */}
         {!hydrated && <p className="font-display py-20 text-center tracking-widest text-muted">Loading season…</p>}
-        {showTitle && <TitleScreen state={state} hasSave={hasSave} loadFailed={loadFailed} onContinue={closeTitle} onQuickStart={() => dispatch({ type: "reset" })} onRestore={() => setBackup(true)} />}
+        {showTitle && <TitleScreen state={state} hasSave={hasSave} loadFailed={loadFailed} onContinue={closeTitle} onQuickStart={() => dispatch({ type: "reset" })} onRestore={() => setBackup(true)} onBringSave={native ? () => setBringSave(true) : undefined} />}
         <div hidden={!hydrated || showTitle}>{children}</div>
       </main>
 
@@ -111,7 +139,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span>Free to play · all teams and players are fictional</span>
           <span className="hidden gap-4 whitespace-nowrap md:flex">
             {FEEDBACK_URL && (
-              <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="text-accent-hi hover:text-text">
+              <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" onClick={(e) => externalLinkClick(e, FEEDBACK_URL)} className="text-accent-hi hover:text-text">
                 Send feedback
               </a>
             )}
@@ -128,12 +156,22 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </footer>
 
-      {!showTitle && hydrated && <TabBar state={state} path={path} dots={dots} onNewDynasty={() => setConfirmReset(true)} onBackup={() => setBackup(true)} onUpdates={() => setUpdates(true)} />}
+      {!showTitle && hydrated && (
+        <TabBar
+          state={state} path={path} dots={dots} onNewDynasty={() => setConfirmReset(true)} onBackup={() => setBackup(true)} onUpdates={() => setUpdates(true)}
+          onMoveToApp={!native && APP_LIVE && hasSave ? () => setMoveToApp(true) : undefined}
+          onBringSave={native ? () => setBringSave(true) : undefined}
+          notify={native ? notify : undefined}
+        />
+      )}
 
       <Dialog open={updates} title="Get updates" onClose={() => setUpdates(false)}>
         <GetUpdates source="menu" />
       </Dialog>
       <SaveBackup open={backup} onClose={() => setBackup(false)} onRestored={() => router.push("/")} />
+      {!showTitle && <NotifyPrompt />}
+      <MoveToApp open={moveToApp} onClose={() => setMoveToApp(false)} />
+      <BringSave open={bringSave} onClose={() => setBringSave(false)} onRestored={() => router.push("/")} />
 
       <Dialog open={confirmReset} title="Start a new dynasty?" onClose={() => setConfirmReset(false)}>
         <p className="text-sm text-muted">
@@ -166,6 +204,7 @@ function TitleScreen({
   onContinue,
   onQuickStart,
   onRestore,
+  onBringSave,
 }: {
   state: GameState;
   hasSave: boolean;
@@ -173,6 +212,7 @@ function TitleScreen({
   onContinue: () => void;
   onQuickStart: () => void;
   onRestore: () => void;
+  onBringSave?: () => void;
 }) {
   const where = state.offseason ? "Offseason" : weekLabel(state.week, state.season);
   const [confirmQuick, setConfirmQuick] = useState(false);
@@ -194,6 +234,11 @@ function TitleScreen({
         {hasSave && (
           <Button variant="outline" onClick={onContinue} className="py-4 text-base">
             Continue: {TEAMS[state.team].name} · Season {state.season}, {where}
+          </Button>
+        )}
+        {onBringSave && (
+          <Button variant="outline" onClick={onBringSave} className="py-3">
+            Bring a save from the website
           </Button>
         )}
         <Button variant="ghost" onClick={() => (hasSave ? setConfirmQuick(true) : onQuickStart())} className="py-3">

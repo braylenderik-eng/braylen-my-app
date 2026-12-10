@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { TEAMS } from "@/lib/game/data";
 import { exportSave, importSave, weekLabel, type GameState } from "@/lib/game/state";
+import { isNativeApp, shareFile } from "@/lib/native";
 import { useGame } from "./GameProvider";
 import { Button, Dialog } from "./ui";
 
@@ -26,12 +27,23 @@ export function SaveBackup({ open, onClose, onRestored }: { open: boolean; onClo
     onClose();
   };
 
-  const download = () => {
+  const download = async () => {
+    const name = `portal-wars-${TEAMS[state.team].short.toLowerCase()}-season-${state.season}.json`;
+    if (isNativeApp()) {
+      // The app can't download to a folder: hand the file to the share sheet (Save to Files, AirDrop…).
+      try {
+        await shareFile(name, exportSave(state));
+        setSaved(true);
+      } catch {
+        // Closing the share sheet without picking anything lands here: nothing to do.
+      }
+      return;
+    }
     const blob = new Blob([exportSave(state)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `portal-wars-${TEAMS[state.team].short.toLowerCase()}-season-${state.season}.json`;
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();

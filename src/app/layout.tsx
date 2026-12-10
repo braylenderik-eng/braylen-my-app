@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Oswald } from "next/font/google";
 import { AppShell } from "@/components/AppShell";
 import { GameProvider } from "@/components/GameProvider";
+import { NativeSetup } from "@/components/NativeSetup";
 import "./globals.css";
 
 const body = Inter({ variable: "--font-body", subsets: ["latin"] });
@@ -24,12 +25,15 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#0b101c",
   viewportFit: "cover", // the bottom tab bar pads itself for the home indicator
+  // The app shouldn't pinch-zoom like a web page (the website still can, for accessibility).
+  ...(process.env.BUILD_TARGET === "app" ? { maximumScale: 1, userScalable: false } : {}),
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${body.variable} ${display.variable} h-full antialiased`}>
       <body className="min-h-full">
+        <NativeSetup />
         <GameProvider>
           <AppShell>{children}</AppShell>
         </GameProvider>

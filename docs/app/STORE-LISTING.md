@@ -1,0 +1,82 @@
+# Store listing — Portal Wars
+
+Copy and answers for App Store Connect and the Google Play Console. Paste them as they are.
+
+## Name and subtitle
+
+- **Name:** Portal Wars
+  - If Apple says the name is taken: **Portal Wars: College GM**
+- **Subtitle (App Store, 30 characters max):** College football GM
+- **Short description (Google Play, 80 characters max):** Run a college football program. Recruit, work the portal, win the rivalry.
+
+## Description
+
+> You're the GM now.
+>
+> Portal Wars puts you in charge of a college football program. Build the roster, win the recruiting battles, and keep your stars from walking out the door.
+>
+> - **Recruit.** Pitch, host visits and make offers. Rivals push every week, and Signing Day doesn't wait.
+> - **Work the portal.** One transfer window a year. Scout who's leaving, then bid with next year's cap room.
+> - **Manage the money.** NIL deals and a cap that's never quite big enough.
+> - **Call the big plays.** Watch your games live and make the call on fourth down.
+> - **Win the rivalry.** Every season builds toward the games that matter most, then the 12-team playoff.
+>
+> One heads-up a day, at most, when a recruit is slipping or a rival makes a move. You can turn it off anytime.
+>
+> Free to play. No ads. No account needed. Your dynasty stays on your phone.
+>
+> Every team, school and player in Portal Wars is fictional.
+
+## Keywords (App Store, 100 characters max, comma-separated)
+
+```
+college football,football gm,dynasty,recruiting,transfer portal,nil,coach,sports manager,playoff
+```
+
+## Category and price
+
+- **Primary category:** Games → Sports
+- **Secondary category (optional):** Games → Simulation
+- **Price:** Free. No in-app purchases.
+- **Age rating:** answer "None" to every content question. That gives 4+ on the App Store and "Everyone" on Google Play.
+
+## URLs
+
+- **Support URL:** https://playportalwars.com
+- **Marketing URL (optional):** https://playportalwars.com
+- **Privacy policy URL:** https://playportalwars.com/privacy
+
+## App privacy answers (App Store "App Privacy" section)
+
+- **Do you or your partners collect data from this app?** Yes.
+- **Data type:** Usage Data → Product Interaction. Nothing else.
+- **What is it used for?** Analytics.
+- **Is it linked to the user's identity?** No.
+- **Is it used for tracking?** No.
+
+What that covers: the app sends anonymous counts (the app was opened, a notification was scheduled or tapped, a save was moved). There's no ID, no device info and no account. Saves stay on the phone. A "Move to app" code holds a save for up to 24 hours and is deleted when it's used.
+
+Email: the app's "Get updates" box stores an email only when someone types one in. If Apple asks about it, add **Contact Info → Email Address**, used for **Developer's Advertising or Marketing** (news about features and seasons), linked to the user, **not used for tracking**.
+
+## Google Play "Data safety" answers
+
+- **Does your app collect or share any of the required user data types?** Yes.
+- **App activity → App interactions:** collected, not shared. Purpose: Analytics. (Anonymous counts, not tied to a person.)
+- **Personal info → Email address:** collected only if the user enters it (optional). Purpose: Developer communications.
+- **Is all data encrypted in transit?** Yes.
+- **Can users ask for data to be deleted?** Yes, through the contact on the privacy page.
+
+## Screenshots
+
+In `docs/app/screenshots/`, made with `node scripts/store-screenshots.mjs http://localhost:3000` while `npm run dev` (or `npm start`) is running:
+
+| File | Store slot |
+|---|---|
+| `iphone-1-home.png` … `iphone-5-rankings.png` | App Store, iPhone 6.7" (1290 × 2796) |
+| `android-1-home.png` … `android-5-rankings.png` | Google Play phone screenshots (1080 × 1920) |
+
+Upload them in order: home, live game, recruiting, portal, rankings.
+
+## Review notes for Apple (App Review Information → Notes)
+
+> Portal Wars is a single-player college football management game. No sign-in is needed: tap "Quick start" on the first screen to play. All teams and players are fictional. Notifications are local (scheduled on the device) and only ask for permission after the player has played a week.

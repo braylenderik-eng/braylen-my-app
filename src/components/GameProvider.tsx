@@ -1,7 +1,12 @@
 "use client";
 
-import { createContext, useContext, useEffect, useReducer, type Dispatch, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useReducer, useRef, type Dispatch, type ReactNode } from "react";
 import { initialState, reducer, STORAGE_KEY, tryLoadState, type Action, type GameState } from "@/lib/game/state";
+import { App } from "@capacitor/app";
+import { Preferences } from "@capacitor/preferences";
+import { track } from "@/lib/appEvents";
+import { isNativeApp } from "@/lib/native";
+import { reschedule } from "@/lib/notifications";
 import { keepRecovered } from "@/lib/recovery";
 
 interface Ctx {
@@ -43,26 +48,79 @@ export function GameProvider({ children }: { children: ReactNode }) {
   // Load the save after mount so the server render and first client render match.
   // (Before that, a fixed-seed placeholder renders hidden; loadState gives a new save a random seed.)
   useEffect(() => {
-    let raw: string | null = null;
-    try {
-      raw = window.localStorage.getItem(STORAGE_KEY);
-    } catch {
-      // Storage can be blocked (private mode); play without saving.
-    }
-    const loaded = raw ? tryLoadState(raw) : null;
-    // A save we can't read (damaged, or from a newer version) is never overwritten: keep a copy first, and
-    // don't count it as a save, so nothing is written until the player starts or restores something.
-    if (raw && !loaded) keepRecovered(raw);
-    dispatch({ type: "@@load", state: loaded ?? initialState(), hasSave: !!loaded, failed: !!raw && !loaded });
+    let alive = true;
+    (async () => {
+      let raw: string | null = null;
+      try {
+        raw = window.localStorage.getItem(STORAGE_KEY);
+      } catch {
+        // Storage can be blocked (private mode); play without saving.
+      }
+      // In the app the save is also kept in app storage, which the system never clears to free space.
+      if (!raw && isNativeApp()) {
+        try {
+          raw = (await Preferences.get({ key: STORAGE_KEY })).value;
+        } catch {
+          // No copy there either: a new player.
+        }
+      }
+      if (!alive) return;
+      const loaded = raw ? tryLoadState(raw) : null;
+      // A save we can't read (damaged, or from a newer version) is never overwritten: keep a copy first, and
+      // don't count it as a save, so nothing is written until the player starts or restores something.
+      if (raw && !loaded) keepRecovered(raw);
+      dispatch({ type: "@@load", state: loaded ?? initialState(), hasSave: !!loaded, failed: !!raw && !loaded });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Anonymous count of app opens (the app only; track does nothing on the website).
+  useEffect(() => {
+    track("app_open");
+    const onShow = () => document.visibilityState === "visible" && track("app_open");
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, []);
+
+  // The app's daily reminder: re-picked whenever the week, season or offseason moves on, and again when
+  // the player leaves the app (so it goes out about a day after they last played).
+  const latest = useRef({ state, ready: false });
+  useEffect(() => {
+    latest.current = { state, ready: hydrated && hasSave };
+  });
+  const inOffseason = !!state.offseason;
+  useEffect(() => {
+    if (hydrated && hasSave) void reschedule(latest.current.state);
+  }, [state.week, state.season, inOffseason, hydrated, hasSave]);
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    let handle: { remove: () => Promise<void> } | null = null;
+    let gone = false;
+    App.addListener("pause", () => {
+      if (latest.current.ready) void reschedule(latest.current.state);
+    })
+      .then((h) => {
+        if (gone) void h.remove();
+        else handle = h;
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+      handle?.remove().catch(() => {});
+    };
   }, []);
 
   useEffect(() => {
     if (!hydrated || !hasSave) return;
+    const raw = JSON.stringify(state);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(STORAGE_KEY, raw);
     } catch {
       // Ignore quota or privacy errors.
     }
+    if (isNativeApp()) Preferences.set({ key: STORAGE_KEY, value: raw }).catch(() => {});
   }, [state, hydrated, hasSave]);
 
   return <GameContext.Provider value={{ state, dispatch: dispatch as Dispatch<Action>, hydrated, title, hasSave, closeTitle: () => dispatch({ type: "@@closeTitle" }), loadFailed }}>{children}</GameContext.Provider>;

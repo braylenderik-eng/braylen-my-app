@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Portal Wars</string>
+    <string name="title_activity_main">Portal Wars</string>
+    <string name="package_name">com.playportalwars.app</string>
+    <string name="custom_url_scheme">com.playportalwars.app</string>
+</resources>
