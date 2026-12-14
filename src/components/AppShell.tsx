@@ -49,7 +49,8 @@ export function navDots(state: GameState): Set<string> {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { state, dispatch, hydrated, title, hasSave, closeTitle, loadFailed } = useGame();
-  const path = usePathname();
+  // The phone app's static export uses trailing slashes ("/new/"); compare paths without them.
+  const path = usePathname().replace(/(.)\/$/, "$1");
   // The new-dynasty screen and the privacy policy (opened from the store listings) skip the title screen.
   const showTitle = hydrated && title && path !== "/new" && path !== "/privacy";
   const [confirmReset, setConfirmReset] = useState(false);
