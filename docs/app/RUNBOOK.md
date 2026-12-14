@@ -18,28 +18,36 @@ anonymous counts).
 
 ## 1. First run on the Mac (iPhone simulator)
 
-You need **Node 24 or newer** (Capacitor's command-line tool requires it). Check with
-`node -v`; install from https://nodejs.org if it's older.
+You need **Node 24 or newer** and **Xcode**. The iOS project (`ios/`) is already in the repo, and it
+uses Swift Package Manager, so there's no CocoaPods to install.
 
-1. Install **Xcode** from the Mac App Store, open it once and accept the license.
-   Then install **CocoaPods**:
+1. Open **Xcode** once and accept the license. If it offers to install extra components (iOS
+   platform / simulator), say yes and let it finish.
+2. Open **Terminal** (press ⌘-Space, type Terminal, press Return) and check Node:
 
    ```bash
-   sudo gem install cocoapods
+   node -v
    ```
 
-2. Get the code and build the app:
+   It should say v24 or higher. If it says "command not found", quit and reopen Terminal.
+
+3. Download the code (only the first time). This makes a `braylen-my-app` folder in your home folder:
 
    ```bash
-   git pull
+   git clone https://github.com/braylenderik-eng/braylen-my-app.git
+   ```
+
+   If a box pops up asking to install "command line developer tools", click **Install**, wait, then run it again.
+   Later on, get the newest code with `git pull` from inside the folder instead.
+
+4. Go into the folder, install, build the app and open it in Xcode:
+
+   ```bash
+   cd ~/braylen-my-app
    ```
 
    ```bash
    npm ci
-   ```
-
-   ```bash
-   npx cap add ios
    ```
 
    ```bash
@@ -50,10 +58,10 @@ You need **Node 24 or newer** (Capacitor's command-line tool requires it). Check
    npx cap open ios
    ```
 
-3. Xcode opens. Pick an iPhone simulator at the top (for example "iPhone 17"), then press
+5. Xcode opens. The first time, it spends a minute or two "Resolving packages" (bottom of the left panel); wait for it. Pick an iPhone simulator at the top (for example "iPhone 17"), then press
    the ▶ Run button. The game should open full screen.
 
-4. Check these on the simulator (and on your own iPhone if you plug it in and pick it at the top of Xcode):
+6. Check these on the simulator (and on your own iPhone if you plug it in and pick it at the top of Xcode):
    - The splash shows the PW logo on dark blue, then the title screen.
    - The status bar (time, battery) is light text on the dark header.
    - Pinch doesn't zoom the page.
@@ -62,15 +70,7 @@ You need **Node 24 or newer** (Capacitor's command-line tool requires it). Check
    - More → **Notifications: On** switches to Off and back.
    - On a real iPhone, a win buzzes. (The simulator has no buzz.)
 
-5. Commit the new `ios/` folder so it's saved:
-
-   ```bash
-   git add ios && git commit -m "Add iOS project"
-   ```
-
-   ```bash
-   git push
-   ```
+If the build fails, copy the red error text from Xcode's left panel (the ⚠︎/✕ tab) and send it over.
 
 ## App icon and splash
 
@@ -84,8 +84,7 @@ node scripts/app-art.mjs
 npx @capacitor/assets generate --iconBackgroundColor '#0b101c' --iconBackgroundColorDark '#0b101c' --splashBackgroundColor '#0b101c' --splashBackgroundColorDark '#0b101c'
 ```
 
-(The first needs Playwright: `npm i -g playwright`.) The Android sizes are already generated; on the Mac, run the second
-command once after `npx cap add ios` so the iPhone gets them too.
+(The first needs Playwright: `npm i -g playwright`.) The Android and iPhone sizes are already generated and committed; run the second command again only if you change the art.
 
 ## Every time the game changes
 
