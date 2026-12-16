@@ -72,7 +72,8 @@ In `docs/app/screenshots/`, made with `node scripts/store-screenshots.mjs http:/
 
 | File | Store slot |
 |---|---|
-| `iphone-1-home.png` … `iphone-5-rankings.png` | App Store, iPhone 6.7" (1290 × 2796) |
+| `iphone-1-home.png` … `iphone-5-rankings.png` | App Store, iPhone 6.3" (1206 × 2622) |
+| `ipad-1-home.png` … `ipad-5-rankings.png` | App Store, iPad 13" (2064 × 2752) |
 | `android-1-home.png` … `android-5-rankings.png` | Google Play phone screenshots (1080 × 1920) |
 
 Upload them in order: home, live game, recruiting, portal, rankings.

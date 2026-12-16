@@ -14,14 +14,22 @@ const out = "docs/app/screenshots";
 mkdirSync(out, { recursive: true });
 
 const PHONES = {
-  // 6.7-inch iPhone: 1290 × 2796, the size App Store Connect asks for.
-  // (Playwright's "iPhone 14 Pro Max" leaves out the browser bars; the app has none, so use the full screen.)
-  iphone: { ...devices["iPhone 14 Pro Max"], viewport: { width: 430, height: 932 } },
+  // 6.3-inch iPhone with Dynamic Island: 1206 × 2622, a size App Store Connect lists for iPhone.
+  // (Playwright's iPhone profiles leave out the browser bars; the app has none, so use the full screen.)
+  iphone: { ...devices["iPhone 15 Pro"], viewport: { width: 402, height: 874 }, deviceScaleFactor: 3 },
+  // 13-inch iPad: 2064 × 2752. The app runs on iPad too, so the store needs these.
+  ipad: { ...devices["iPad Pro 11"], viewport: { width: 1032, height: 1376 }, deviceScaleFactor: 2 },
   // Android phone: 1080 × 1920 (Google Play wants the long side at most twice the short side).
   android: { viewport: { width: 360, height: 640 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: devices["Pixel 7"].userAgent },
 };
 
-const tab = (p, name) => p.getByRole("navigation", { name: "Tabs" }).getByRole("link", { name, exact: true }).click();
+// Phones use the bottom tab bar; on a tablet it is hidden and the top menu has the same pages.
+const WIDE_NAMES = { Recruit: "Recruiting", Game: "Game plan" };
+const tab = async (p, name) => {
+  const phoneTab = p.getByRole("navigation", { name: "Tabs" }).getByRole("link", { name, exact: true });
+  if (await phoneTab.isVisible()) return phoneTab.click();
+  return p.getByRole("navigation", { name: "Main" }).getByRole("link", { name: WIDE_NAMES[name] ?? name, exact: true }).click();
+};
 const settle = (p, ms = 900) => p.waitForTimeout(ms);
 
 const browser = await chromium.launch();
