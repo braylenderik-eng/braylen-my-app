@@ -74,6 +74,38 @@ for (const [phone, profile] of Object.entries(PHONES)) {
   await p.getByRole("button", { name: /^Continue/ }).click();
   await settle(p);
   await shot("5-rankings");
+
+  // The App Store takes up to 10 per device: the rest of the week's screens.
+  const page = async (path) => {
+    await p.goto(base + path, { waitUntil: "networkidle" });
+    await p.getByRole("button", { name: /^Continue/ }).click().catch(() => {});
+    await settle(p);
+  };
+  await page("/sim");
+  await shot("6-game-plan");
+  await page("/roster");
+  await shot("7-roster");
+  await page("/news");
+  await shot("8-news");
+  if (phone === "ipad") {
+    // On a tablet the press conference sits beside the headlines, so shot 8 has it already: show a player card.
+    await page("/roster");
+    await p.getByRole("button", { name: "Tate Whitfield" }).first().click();
+    await shot("9-player", false);
+  } else {
+    const press = p.getByRole("heading", { name: /Press conference/i });
+    await press.evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 110));
+    await shot("9-press", false);
+  }
+
+  // Starting your own dynasty: pick a program.
+  await p.goto(base + "/new", { waitUntil: "networkidle" });
+  await settle(p, 1500);
+  await p.getByPlaceholder("e.g. Coach Ray Dalton").pressSequentially("Coach Ray Dalton");
+  await p.getByRole("button", { name: /^Next/ }).click();
+  await settle(p);
+  await p.locator("button[aria-pressed]").nth(2).click();
+  await shot("10-new-dynasty");
   await ctx.close();
 }
 await browser.close();

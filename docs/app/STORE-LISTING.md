@@ -72,11 +72,11 @@ In `docs/app/screenshots/`, made with `node scripts/store-screenshots.mjs http:/
 
 | File | Store slot |
 |---|---|
-| `iphone-1-home.png` … `iphone-5-rankings.png` | App Store, iPhone 6.3" (1206 × 2622) |
-| `ipad-1-home.png` … `ipad-5-rankings.png` | App Store, iPad 13" (2064 × 2752) |
-| `android-1-home.png` … `android-5-rankings.png` | Google Play phone screenshots (1080 × 1920) |
+| `iphone-1-home.png` … `iphone-10-new-dynasty.png` | App Store, iPhone 6.3" (1206 × 2622) |
+| `ipad-1-home.png` … `ipad-10-new-dynasty.png` | App Store, iPad 13" (2064 × 2752) |
+| `android-1-home.png` … `android-10-new-dynasty.png` | Google Play phone screenshots (1080 × 1920) |
 
-Upload them in order: home, live game, recruiting, portal, rankings.
+Upload them in number order: home, live game, recruiting, portal, rankings, game plan, roster, news, press conference (player card on iPad), new dynasty.
 
 ## Review notes for Apple (App Review Information → Notes)
 
