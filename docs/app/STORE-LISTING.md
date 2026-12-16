@@ -49,14 +49,13 @@ college football,football gm,dynasty,recruiting,transfer portal,nil,coach,sports
 ## App privacy answers (App Store "App Privacy" section)
 
 - **Do you or your partners collect data from this app?** Yes.
-- **Data type:** Usage Data → Product Interaction. Nothing else.
-- **What is it used for?** Analytics.
-- **Is it linked to the user's identity?** No.
-- **Is it used for tracking?** No.
+- **Usage Data → Product Interaction:** used for Analytics, not linked to the user, not used for tracking.
+- **Contact Info → Email Address:** used for Developer's Advertising or Marketing, linked to the user, not used for tracking.
+- Nothing else. The store page then shows Contact Info under "Data Linked to You" and Usage Data under "Data Not Linked to You".
 
 What that covers: the app sends anonymous counts (the app was opened, a notification was scheduled or tapped, a save was moved). There's no ID, no device info and no account. Saves stay on the phone. A "Move to app" code holds a save for up to 24 hours and is deleted when it's used.
 
-Email: the app's "Get updates" box stores an email only when someone types one in. If Apple asks about it, add **Contact Info → Email Address**, used for **Developer's Advertising or Marketing** (news about features and seasons), linked to the user, **not used for tracking**.
+Email: the title screen's "Get updates" box stores an email only when someone types one in, which is why Email Address is declared.
 
 ## Google Play "Data safety" answers
 
