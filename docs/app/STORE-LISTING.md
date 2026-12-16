@@ -90,4 +90,4 @@ Each walks through the title screen, home, game plan, a live game at 4×, recrui
 
 ## Review notes for Apple (App Review Information → Notes)
 
-> Portal Wars is a single-player college football management game. No sign-in is needed: tap "Quick start" on the first screen to play. All teams and players are fictional. Notifications are local (scheduled on the device) and only ask for permission after the player has played a week.
+> Portal Wars is a single-player college football management game. No sign-in is needed: tap "Quick start" on the first screen to play. All teams and players are fictional. Notifications are local (scheduled on the device) and only ask for permission after the player has played a week. The optional "Get updates" box on the title screen collects an email for occasional news, and the app sends anonymous usage counts for analytics, as described in the privacy policy.
