@@ -78,6 +78,17 @@ In `docs/app/screenshots/`, made with `node scripts/store-screenshots.mjs http:/
 
 Upload them in number order: home, live game, recruiting, portal, rankings, game plan, roster, news, press conference (player card on iPad), new dynasty.
 
+### App previews (videos)
+
+In `docs/app/previews/`, made with `node scripts/store-previews.mjs http://localhost:3124` while the site runs (`ONLY=iphone` or `ONLY=ipad` records one):
+
+| File | Store slot |
+|---|---|
+| `iphone-preview.mp4` | App Store, iPhone app preview (886 × 1920, under 30 s) |
+| `ipad-preview.mp4` | App Store, iPad 13" app preview (1200 × 1600, under 30 s) |
+
+Each walks through the title screen, home, game plan, a live game at 4×, recruiting, the portal and the rankings. They have a silent sound track (App Store Connect rejects previews with none). The poster frame is picked in App Store Connect after upload.
+
 ## Review notes for Apple (App Review Information → Notes)
 
 > Portal Wars is a single-player college football management game. No sign-in is needed: tap "Quick start" on the first screen to play. All teams and players are fictional. Notifications are local (scheduled on the device) and only ask for permission after the player has played a week.
