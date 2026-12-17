@@ -10,7 +10,7 @@ Plan: TikTok, Instagram Reels and YouTube Shorts, plus Reddit. About an hour a d
 
 They're in `docs/marketing/clips/`: vertical 1080×1920, 15–23 s, with captions burned in and an end card. The same file works on TikTok, Reels and Shorts.
 
-The clips are **silent on purpose**. When you post, add a trending sound inside the app and turn it down to about 10–20%, so the captions still carry the clip. A trending sound gets a clip shown to more people than a silent one.
+The clips have a **voiceover** (the "Liam" voice from vidIQ) reading each caption. When you post, you can also add a trending sound inside the app. Keep it at about 10–20% so the voice stays clear: a trending sound gets a clip shown to more people. Versions without the voice are in `clips/silent/`.
 
 | Clip | Hook (first 2 s) | Why it works |
 |---|---|---|
